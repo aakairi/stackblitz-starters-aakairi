@@ -1,0 +1,978 @@
+
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="theme-color" content="#10243a">
+<title>AAKAIRI – Gestion des interventions</title>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.css">
+
+<style>
+:root{--navy:#10243a;--blue:#2478d4;--green:#079875;--red:#d94c4c;--bg:#f1f5f9;--border:#e1e8ef;--text:#192d42}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font-family:Arial,sans-serif;color:var(--text)}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer}
+header{background:linear-gradient(120deg,#10243a,#1e4c70);color:white;padding:15px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.brand{font-size:18px;font-weight:bold}
+.brand small{display:block;font-size:11px;color:#c1d6e9;margin-top:5px}
+.status{font-size:11px;background:#ffffff20;padding:8px 11px;border-radius:20px}
+.container{max-width:1250px;margin:auto;padding:12px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:12px}
+.stat{background:white;border:1px solid var(--border);border-radius:13px;padding:13px 5px;text-align:center}
+.stat strong{display:block;font-size:23px;color:var(--navy)}
+.stat span{font-size:12px;color:#718096}
+.layout{display:flex;flex-direction:column;gap:0}
+.layout main,.layout aside{display:contents}
+#formPanel{order:1}
+#recordsPanel{order:2}
+#mapPanel{order:3}
+#backupPanel{order:4}
+.panel{background:white;border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:12px}
+h3{font-size:16px;margin:0 0 13px}
+#map{height:490px;width:100%;border-radius:11px;background:#dce5ec;z-index:1}
+.map-tools,.actions{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:9px}
+.btn{border:0;border-radius:9px;padding:10px 12px;background:#eaf1f8;color:#23415e;font-weight:bold;font-size:13px}
+.btn.primary{background:var(--blue);color:white}
+.btn.success{background:var(--green);color:white}
+.btn.danger{background:#fff0f0;color:var(--red)}
+.btn.dark{background:var(--navy);color:white}
+.btn.full{width:100%}
+.btn:disabled{opacity:.55;cursor:wait}
+.field{margin-bottom:11px}
+label{display:block;font-size:12px;font-weight:bold;margin-bottom:6px;color:#43546a}
+.field input,.field textarea,.field select,.search{width:100%;padding:11px;border:1px solid #dce3eb;border-radius:9px;background:white;outline:none;color:var(--text)}
+.field textarea{min-height:75px;resize:vertical}
+.type-choice{display:flex;gap:8px}
+.type-choice button{flex:1}
+.type-choice .active{background:var(--navy);color:white}
+#photoPreview{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.photo{position:relative;cursor:zoom-in;min-height:75px}
+.photo img{width:100%;height:100px;object-fit:cover;border-radius:8px;border:1px solid var(--border)}
+.photo button{position:absolute;top:4px;right:4px;background:#d33;color:white;border:0;border-radius:50%;width:25px;height:25px}
+.record{border:1px solid var(--border);border-radius:10px;padding:11px;margin-top:9px}
+.record-info{font-size:12px;color:#718096;line-height:1.9;margin-top:6px}
+.record-info.clickable{cursor:pointer}
+.record-title{font-weight:bold}
+.record-actions{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.record-actions button{flex:1;font-size:11px;padding:8px 4px}
+.tag{display:inline-block;padding:4px 8px;border-radius:20px;background:#e7f3ff;color:#1671ad;font-size:11px;margin:3px 0}
+.tag.operation{background:#f0eaff;color:#6944a6}
+.coords{font-size:11px;color:#718096;margin-top:6px;line-height:1.7}
+.empty{text-align:center;padding:20px;color:#718096;font-size:13px}
+.progress{height:7px;background:#e8edf2;border-radius:10px;overflow:hidden;margin-top:8px}
+.progress div{height:100%;width:0;background:var(--green);transition:width .2s}
+footer{text-align:center;color:#718096;font-size:11px;padding:15px}
+.color-row{display:flex;align-items:center;gap:10px}
+.color-row input{width:55px;height:40px;padding:3px;border:1px solid var(--border);border-radius:8px;background:white}
+.leaflet-div-icon{background:transparent;border:0}
+.map-pin-wrap{width:36px;height:44px;display:flex;align-items:flex-start;justify-content:center;filter:drop-shadow(0 2px 3px #07182a66)}
+.map-pin-art{width:36px;height:44px;overflow:visible;transform:scale(var(--marker-scale,.78));transform-origin:50% 94%;transition:transform .16s ease}
+.leaflet-marker-icon:hover .map-pin-art{filter:brightness(1.08)}
+.leaflet-marker-icon{overflow:visible}
+.map-add-fab{position:absolute;z-index:700;right:14px;bottom:72px;display:flex;align-items:center;gap:8px;border:0;border-radius:16px;padding:12px 16px;background:#1479d2;color:white;font-weight:700;font-size:13px;box-shadow:0 5px 18px #064d8b55}
+.map-add-fab .plus{font-size:21px;line-height:15px}
+.map-history{position:absolute;z-index:700;right:14px;top:112px;display:flex;gap:6px}
+.map-history button{width:38px;height:38px;border:0;border-radius:12px;background:#fff;color:#19344f;font-size:21px;box-shadow:0 2px 10px #0002}
+.map-history button:disabled{opacity:.4}
+@media(max-width:850px){.map-add-fab{bottom:76px}.map-history{top:112px}}
+#lightbox{display:none;position:fixed;inset:0;background:#000e;z-index:9999;align-items:center;justify-content:center;padding:15px}
+#lightbox.show{display:flex}
+#lightbox img{max-width:100%;max-height:85vh;object-fit:contain;border-radius:9px}
+#lightboxClose{position:absolute;top:15px;right:15px;background:white;color:#111;border:0;border-radius:50%;width:42px;height:42px;font-size:24px}
+#lightboxCaption{position:absolute;bottom:15px;color:white;font-size:12px}
+#loginScreen{position:fixed;inset:0;background:linear-gradient(140deg,#10243a,#1e4c70);z-index:10000;display:flex;align-items:center;justify-content:center;padding:20px}
+.login-card{background:white;width:100%;max-width:390px;padding:25px;border-radius:18px;box-shadow:0 15px 50px #0003}
+.login-logo{font-size:24px;font-weight:bold;color:var(--navy);text-align:center;margin-bottom:5px}
+.login-sub{text-align:center;color:#718096;font-size:12px;margin-bottom:25px}
+.login-error{color:#c33;font-size:12px;line-height:1.6;margin-top:10px}
+#appContent{display:none}
+.header-actions{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.import-help{font-size:11px;color:#718096;line-height:1.7;margin-top:8px}
+@media(max-width:850px){#map{height:400px}}
+@media(max-width:420px){#map{height:360px}.stat strong{font-size:20px}}
+
+/* ===== AAKAIRI MAP-MAKER MOBILE EXPERIENCE ===== */
+:root{--navy:#10243a;--blue:#2386d8;--surface:#fff;--muted:#718096}
+.menu-trigger{display:none}
+#drawerBackdrop{display:none;position:fixed;inset:0;background:#07152580;z-index:12000}
+#appDrawer{position:fixed;z-index:12001;top:0;bottom:0;left:0;width:min(86vw,350px);background:#fff;box-shadow:12px 0 40px #0002;transform:translateX(-110%);transition:transform .25s ease;padding:18px;overflow:auto}
+#appDrawer.open{transform:translateX(0)}
+#drawerBackdrop.show{display:block}
+.drawer-brand{font-size:20px;font-weight:800;color:#10243a;padding:8px 4px 18px;border-bottom:1px solid #e7edf3}
+.drawer-brand small{display:block;font-size:11px;font-weight:500;color:#718096;margin-top:4px}
+.drawer-section{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#8795a5;font-weight:800;margin:20px 5px 8px}
+.drawer-item{width:100%;display:flex;align-items:center;gap:12px;border:0;background:#fff;padding:13px 12px;border-radius:12px;text-align:left;color:#26394d;font-size:14px;margin:3px 0}
+.drawer-item:active,.drawer-item.active{background:#eaf4ff;color:#1268b3}
+.drawer-item .count{margin-left:auto;background:#edf2f7;border-radius:20px;padding:3px 8px;font-size:11px;color:#526579}
+.drawer-icon{width:28px;text-align:center;font-size:18px}
+.drawer-add{width:100%;border:1px dashed #8ba5bd;background:#f7fafc;border-radius:12px;padding:13px;color:#1e6eae;font-weight:700;margin-top:10px}
+.drawer-footer{border-top:1px solid #e7edf3;margin-top:22px;padding-top:12px}
+.map-floating-search{display:none}
+@media(max-width:850px){
+ body{overflow:hidden;background:#eef2f6}
+ header{height:58px;position:fixed;z-index:1100;top:0;left:0;right:0;padding:8px 12px;flex-wrap:nowrap;gap:8px;box-shadow:0 2px 12px #06172a24}
+ .brand{font-size:17px;white-space:nowrap}.brand small{display:none}
+ .menu-trigger{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border:0;border-radius:12px;background:#ffffff1c;color:white;font-size:22px;flex:0 0 40px}
+ .header-actions{margin-left:auto;gap:5px;flex-wrap:nowrap}.header-actions .status{font-size:10px;padding:7px 8px;white-space:nowrap}
+ .header-actions button{font-size:10px;padding:8px 7px;white-space:nowrap}
+ .container{padding:0;margin:0;width:100%;max-width:none}
+ .stats{display:none}
+ .layout{display:block}
+ #mapPanel{position:fixed;display:block;inset:58px 0 0 0;margin:0;padding:0;border:0;border-radius:0;background:#dce5ec;z-index:1}
+ #mapPanel h3{position:absolute;z-index:500;top:12px;left:12px;margin:0;padding:10px 14px;border-radius:12px;background:#fff;color:#20384f;box-shadow:0 3px 14px #0002;font-size:13px}
+ #map{height:calc(100dvh - 58px);height:calc(100vh - 58px);width:100%;border-radius:0}
+ #mapPanel .map-tools{position:absolute;z-index:500;top:58px;left:10px;right:10px;display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;padding:2px 0 6px;margin:0;scrollbar-width:none}
+ #mapPanel .map-tools::-webkit-scrollbar{display:none}
+ #mapPanel .map-tools .btn{white-space:nowrap;box-shadow:0 2px 9px #0002;background:#fff;padding:9px 11px;font-size:11px}
+ #mapPanel .field{display:none}
+ #mapMessage{position:absolute;z-index:500;bottom:12px;left:12px;right:12px;margin:0;padding:9px 12px;border-radius:11px;background:#ffffffed;box-shadow:0 2px 12px #0002;font-size:11px}
+ .leaflet-top{top:112px!important}.leaflet-left{left:8px!important}
+ #formPanel,#recordsPanel,#backupPanel{display:none}
+ #formPanel.mobile-open,#recordsPanel.mobile-open,#backupPanel.mobile-open{display:block;position:fixed;z-index:13000;left:0;right:0;bottom:0;top:auto;max-height:88dvh;overflow:auto;margin:0;border-radius:20px 20px 0 0;border:0;padding:20px 16px calc(24px + env(safe-area-inset-bottom));box-shadow:0 -8px 35px #06172a35;animation:sheetUp .22s ease}
+ #recordsPanel.mobile-open,#backupPanel.mobile-open{top:58px;max-height:none;border-radius:0;}
+ #formPanel:before,#recordsPanel:before,#backupPanel:before{content:"";display:block;width:42px;height:4px;border-radius:8px;background:#d4dde6;margin:-8px auto 16px}
+ .panel h3{font-size:17px}
+ .field{margin-bottom:13px}.field input,.field textarea,.field select,.search{padding:13px;font-size:15px;border-radius:11px}
+ .btn{padding:11px 13px;border-radius:11px;font-size:13px}
+ .record{padding:13px;border-radius:13px;background:#fbfdff}
+ .record-actions button{font-size:11px}
+ #photoPreview{grid-template-columns:repeat(3,minmax(0,1fr))}
+ footer{display:none}
+}
+@keyframes sheetUp{from{transform:translateY(30px);opacity:.7}to{transform:translateY(0);opacity:1}}
+
+</style>
+</head>
+
+<body>
+<div id="loginScreen">
+ <div class="login-card">
+  <div class="login-logo">AAKAIRI</div>
+  <div class="login-sub">Gestion des interventions</div>
+  <form id="loginForm">
+   <div class="field"><label>Nom d'utilisateur</label><input id="loginUsername" autocomplete="username" placeholder="AAKAIRI" required></div>
+   <div class="field"><label>Mot de passe</label><input id="loginPassword" type="password" autocomplete="current-password" placeholder="Votre mot de passe" required></div>
+   <button class="btn primary full" id="loginButton" type="submit">Se connecter</button>
+   <div class="login-error" id="loginError"></div>
+  </form>
+ </div>
+</div>
+
+<div id="appContent">
+<header>
+ <button class="menu-trigger" type="button" aria-label="Ouvrir le menu" onclick="toggleDrawer()">☰</button>
+ <div class="brand">AAKAIRI <small>Gestion des interventions</small></div>
+ <div class="header-actions">
+  <div class="status" id="status">Connexion...</div>
+  <button class="btn" onclick="changePin()">Modifier le PIN</button>
+  <button class="btn" onclick="signOut()">Déconnexion</button>
+ </div>
+</header>
+<div id="drawerBackdrop" onclick="closeDrawer()"></div>
+<nav id="appDrawer" aria-label="Menu principal">
+ <div class="drawer-brand">AAKAIRI <small>Gestion des interventions · Map</small></div>
+ <div class="drawer-section">Carte</div>
+ <button class="drawer-item active" onclick="drawerAction('map')"><span class="drawer-icon">🗺️</span>Carte des marqueurs</button>
+ <button class="drawer-item" onclick="drawerAction('all')"><span class="drawer-icon">📁</span>Tous les marqueurs <span class="count" id="drawerTotal">0</span></button>
+ <button class="drawer-item" onclick="drawerAction('water')"><span class="drawer-icon">📍</span>Compteurs d’eau <span class="count" id="drawerWater">0</span></button>
+ <button class="drawer-item" onclick="drawerAction('electric')"><span class="drawer-icon">📍</span>Compteurs électriques <span class="count" id="drawerElectric">0</span></button>
+ <button class="drawer-add" onclick="drawerAction('add')">＋ Ajouter un marqueur</button>
+ <div class="drawer-section">Gestion des données</div>
+ <button class="drawer-item" onclick="drawerAction('backup')"><span class="drawer-icon">💾</span>Sauvegarde et importation</button>
+ <button class="drawer-item" onclick="setMapType('sat');closeDrawer()"><span class="drawer-icon">🛰️</span>Carte satellite</button>
+ <button class="drawer-item" onclick="setMapType('street');closeDrawer()"><span class="drawer-icon">🗺️</span>Plan des rues</button>
+ <div class="drawer-footer">
+  <button class="drawer-item" onclick="changePin();closeDrawer()"><span class="drawer-icon">🔐</span>Modifier le PIN</button>
+  <button class="drawer-item" onclick="signOut()"><span class="drawer-icon">↪</span>Déconnexion</button>
+ </div>
+</nav>
+
+<div class="container">
+ <div class="stats">
+  <div class="stat"><strong id="total">0</strong><span>Total des compteurs</span></div>
+  <div class="stat"><strong id="waterTotal">0</strong><span>Compteurs d'eau</span></div>
+  <div class="stat"><strong id="electricTotal">0</strong><span>Compteurs électriques</span></div>
+ </div>
+
+ <div class="layout">
+  <aside>
+   <section class="panel" id="formPanel">
+    <h3 id="formTitle">Ajouter un compteur</h3>
+    <div class="field">
+     <label>Type de compteur</label>
+     <div class="type-choice">
+      <button type="button" class="btn active" id="waterBtn" onclick="chooseType('water')">Eau</button>
+      <button type="button" class="btn" id="electricBtn" onclick="chooseType('electric')">Électricité</button>
+     </div>
+    </div>
+    <div class="field"><label>Type d'intervention</label><select id="operation"><option value="Déposer">Déposer</option><option value="Coupure">Coupure</option><option value="Changer">Changer</option><option value="Pose" selected>Pose</option></select></div>
+    <div class="field"><label>Numéro du compteur</label><input id="meter" placeholder="Numéro du compteur"></div>
+    <div class="field"><label>Numéro du contrat</label><input id="contract" placeholder="Numéro du contrat"></div>
+    <div class="field"><label>Téléphone</label><input id="phone" type="tel" placeholder="Facultatif"></div>
+    <div class="field"><label>Adresse</label><input id="address" placeholder="Quartier ou rue"></div>
+    <div class="field"><label>Observations</label><textarea id="notes" placeholder="Informations complémentaires"></textarea></div>
+    <div class="field">
+     <label>Couleur du marqueur sur la carte</label>
+     <div class="color-row"><input type="color" id="markerColor" value="#168bd0" oninput="updateDraftColor()"><span class="coords">Couleur personnalisée du compteur</span></div>
+    </div>
+    <div class="field">
+     <label>Photos du compteur (3 maximum)</label>
+     <input id="photoInput" type="file" accept="image/*" capture="environment" multiple onchange="addPhotos(event)">
+     <div id="photoPreview"></div>
+     <div class="coords" id="photoStatus">Appuyez sur une photo pour l'agrandir.</div>
+     <div class="progress"><div id="photoProgress"></div></div>
+    </div>
+    <div class="field">
+     <label>Localisation</label>
+     <div class="actions">
+      <button type="button" class="btn primary" id="pickMapButton" onclick="startMapPick()">Choisir sur la carte</button>
+      <button type="button" class="btn success" onclick="locateForForm()">Ma position actuelle (GPS)</button>
+      <button type="button" class="btn" onclick="clearPosition()">Effacer</button>
+     </div>
+     <div class="coords" id="locationHelp">Choisissez un point sur la carte ou utilisez le GPS de votre téléphone.</div>
+     <div class="coords" id="coords">Aucune position sélectionnée</div>
+    </div>
+    <div class="field"><label>Date de création</label><input id="creationDate" type="text" value="Automatique à l’enregistrement" readonly></div>
+    <div class="actions">
+     <button type="button" class="btn success" id="saveButton" onclick="saveRecord()">Enregistrer</button>
+     <button type="button" class="btn" onclick="resetForm()">Vider</button>
+    </div>
+    <button type="button" class="btn danger full" id="cancelButton" style="display:none" onclick="resetForm()">Annuler la modification</button>
+   </section>
+  </aside>
+
+  <main>
+   <section class="panel" id="recordsPanel">
+    <h3>Liste des compteurs</h3>
+    <input class="search" id="searchRecords" placeholder="Rechercher par numéro, contrat ou adresse..." oninput="showAllRecords=false;renderRecords()">
+    <div class="actions" style="margin-top:9px"><button type="button" class="btn primary full" id="toggleRecordsButton" onclick="toggleAllRecords()">Afficher tous les compteurs</button></div>
+    <div class="actions" style="margin-top:9px">
+     <button type="button" class="btn" onclick="setFilter('all')">Tous</button>
+     <button type="button" class="btn" onclick="setFilter('water')">Eau</button>
+     <button type="button" class="btn" onclick="setFilter('electric')">Électricité</button>
+    </div>
+    <div id="records"></div>
+   </section>
+  </main>
+
+  <section class="panel" id="mapPanel">
+   <h3>Carte des interventions</h3>
+   <div class="map-tools">
+    <button type="button" class="btn" onclick="locateMe()">Ma position GPS</button>
+    <button type="button" class="btn" onclick="setMapType('sat')">Satellite</button>
+    <button type="button" class="btn" onclick="setMapType('street')">Plan des rues</button>
+    <button type="button" class="btn" onclick="openGoogleSearch()">Google Maps</button>
+   </div>
+   <div class="field"><input class="search" id="mapSearch" placeholder="Rechercher un lieu dans Google Maps..." onkeydown="if(event.key==='Enter')openGoogleSearch()"></div>
+   <div class="map-history"><button id="navBack" type="button" onclick="navigateBack()" aria-label="Retour">‹</button><button id="navForward" type="button" onclick="navigateForward()" aria-label="Avancer">›</button></div>
+   <button class="map-add-fab" type="button" onclick="drawerAction('add')"><span class="plus">＋</span> Ajouter intervention</button>
+   <div id="map"></div>
+   <p class="coords" id="mapMessage">Cliquez sur la carte pour choisir la position du compteur.</p>
+  </section>
+
+  <section class="panel" id="backupPanel">
+   <h3>Sauvegarde et importation des données</h3>
+   <div class="actions">
+    <button type="button" class="btn" onclick="exportBackup()">Exporter JSON</button>
+    <button type="button" class="btn" onclick="$('importInput').click()">Importer JSON</button>
+    <button type="button" class="btn primary" onclick="$('kmzInput').click()">Importer KMZ / KML</button>
+   </div>
+   <input type="file" id="importInput" accept=".json,application/json" hidden onchange="importBackup(event)">
+   <input type="file" id="kmzInput" accept=".kmz,.kml,application/vnd.google-earth.kmz,application/vnd.google-earth.kml+xml" hidden onchange="importKMZ(event)">
+   <p class="import-help">KMZ/KML : les positions de type Point seront importées comme compteurs. Les descriptions et données supplémentaires disponibles seront conservées dans les observations.</p>
+  </section>
+ </div>
+</div>
+
+<div id="lightbox" onclick="closeLightbox()">
+ <button id="lightboxClose" onclick="closeLightbox()">×</button>
+ <img id="lightboxImage" src="" alt="Photo agrandie">
+ <div id="lightboxCaption">Cliquez à l'extérieur pour fermer</div>
+</div>
+<footer>AAKAIRI · Gestion des interventions</footer>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+
+<script>
+/* CONFIGURATION */
+const SUPABASE_URL='https://fjgxwxlifrafqvcxeneh.supabase.co';
+const SUPABASE_KEY='sb_publishable_pW6cuveTbxxZkuG9u14glA_2PwjzFid';
+const SUPABASE_EMAIL='aakairi.samir@gmail.com';
+const USERNAME='AAKAIRI';
+const BUCKET='meter-photos';
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+let records=[],selectedType='water',editingId=null,currentPhotos=[];
+let currentLat=null,currentLng=null,filterType='all',showAllRecords=false;
+let map,markers,satellite,streets,draftMarker,drawnItems,markerById={};
+let drawings=[],busy=false,sessionUser=null,selectionMode=false;
+
+const $=id=>document.getElementById(id);
+function setStatus(s){$('status').textContent=s}
+function newId(){return 'AAKAIRI_'+Date.now()+'_'+Math.random().toString(36).slice(2,9)}
+function safe(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function errorText(e){if(!e)return 'Erreur inconnue';return [e.message,e.details,e.hint,e.code?'Code : '+e.code:''].filter(Boolean).join(' | ')}
+function pinError(e){const m=errorText(e);if(m.includes('PIN_NOT_SET'))return 'Aucun PIN configuré. Veuillez en créer un.';if(m.includes('INVALID_PIN'))return 'PIN incorrect.';if(m.includes('PIN_LOCKED'))return 'Trop de tentatives. Réessayez dans 15 minutes.';if(m.includes('METER_NOT_FOUND'))return 'Compteur introuvable.';return m}
+
+/* AUTHENTIFICATION */
+$('loginForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const username=$('loginUsername').value.trim(),password=$('loginPassword').value;
+ if(username.toUpperCase()!==USERNAME){$('loginError').textContent='Nom d’utilisateur incorrect.';return}
+ $('loginButton').disabled=true;$('loginButton').textContent='Connexion...';$('loginError').textContent='';
+ try{
+  const {data,error}=await db.auth.signInWithPassword({email:SUPABASE_EMAIL,password});
+  if(error)throw error;
+  sessionUser=data.user;await enterApp();
+ }catch(err){$('loginError').textContent='Connexion impossible : '+errorText(err)}
+ finally{$('loginButton').disabled=false;$('loginButton').textContent='Se connecter'}
+});
+
+async function enterApp(){
+ $('loginScreen').style.display='none';$('appContent').style.display='block';setStatus('Vérification du compte...');
+ try{
+  const {data,error}=await db.auth.getUser();if(error)throw error;
+  sessionUser=data.user;if(!sessionUser)throw new Error('Session expirée');
+  const {data:hasPin,error:pinCheckError}=await db.rpc('has_delete_pin');
+  if(pinCheckError)throw pinCheckError;
+  if(!hasPin)await setupPin();
+  await startApp();setTimeout(()=>map.invalidateSize(),250);
+ }catch(e){
+  console.error(e);alert('Erreur de démarrage : '+errorText(e));
+  await db.auth.signOut();$('appContent').style.display='none';$('loginScreen').style.display='flex';
+ }
+}
+
+async function setupPin(){
+ while(true){
+  const pin=prompt('Créez votre PIN de sécurité (4 chiffres).');
+  if(pin===null)throw new Error('Configuration du PIN annulée');
+  if(!/^[0-9]{4}$/.test(pin)){alert('Le PIN doit contenir exactement 4 chiffres.');continue}
+  const confirmPin=prompt('Confirmez votre PIN.');
+  if(confirmPin!==pin){alert('Les deux PIN ne correspondent pas.');continue}
+  const {error}=await db.rpc('set_delete_pin',{p_pin:pin});
+  if(error)throw error;alert('PIN de sécurité configuré.');return;
+ }
+}
+
+async function changePin(){
+ const oldPin=prompt('Saisissez votre PIN actuel pour le modifier.');
+ if(oldPin===null)return;
+ if(!/^[0-9]{4}$/.test(oldPin))return alert('PIN invalide.');
+ const {data:hasPin,error}=await db.rpc('has_delete_pin');
+ if(error)return alert(errorText(error));
+ if(!hasPin)return setupPin();
+ if(records.length){
+  const {error:verifyError}=await db.rpc('verify_meter_delete_pin',{p_id:records[0].id,p_pin:oldPin});
+  if(verifyError)return alert(pinError(verifyError));
+ }else return alert('Ajoutez d’abord un compteur pour vérifier le PIN actuel.');
+ const next=prompt('Saisissez votre nouveau PIN (4 chiffres).');
+ if(next===null)return;
+ if(!/^[0-9]{4}$/.test(next))return alert('Le PIN doit contenir 4 chiffres.');
+ const confirmNext=prompt('Confirmez le nouveau PIN.');
+ if(confirmNext!==next)return alert('Les PIN ne correspondent pas.');
+ const {error:setError}=await db.rpc('set_delete_pin',{p_pin:next});
+ if(setError)return alert(errorText(setError));alert('Votre PIN a été modifié.');
+}
+
+async function signOut(){
+ if(!confirm('Voulez-vous vous déconnecter ?'))return;
+ await db.auth.signOut();location.reload();
+}
+
+
+/* MENU MOBILE STYLE MAP MAKER */
+function toggleDrawer(){const d=$('appDrawer'),b=$('drawerBackdrop');const open=!d.classList.contains('open');d.classList.toggle('open',open);b.classList.toggle('show',open)}
+function closeDrawer(){$('appDrawer').classList.remove('open');$('drawerBackdrop').classList.remove('show')}
+let navigationHistory=['map'],navigationIndex=0;
+function updateNavigationButtons(){
+ const b=$('navBack'),f=$('navForward');
+ if(b)b.disabled=navigationIndex<=0;
+ if(f)f.disabled=navigationIndex>=navigationHistory.length-1;
+}
+function closeMobilePanels(){['formPanel','recordsPanel','backupPanel'].forEach(id=>$(id).classList.remove('mobile-open'))}
+function openFormPanel(){if(window.innerWidth<=850)$('formPanel').classList.add('mobile-open');setTimeout(()=>map.invalidateSize(true),180)}
+function startMapPick(){
+ selectionMode=true;closeMobilePanels();closeDrawer();
+ $('mapMessage').textContent='Mode choix du lieu : touchez exactement le point souhaité sur la carte.';
+ $('pickMapButton').textContent='Touchez la carte…';$('pickMapButton').disabled=true;
+ map.getContainer().style.cursor='crosshair';setTimeout(()=>map.invalidateSize(true),180);
+}
+function showDrawerView(action){
+ closeMobilePanels();
+ if(action==='map'){map.invalidateSize();$('mapMessage').textContent='Carte des interventions';}
+ if(action==='add'){resetForm();$('formPanel').classList.add('mobile-open');$('mapMessage').textContent='Touchez la carte pour choisir la position.';setTimeout(()=>map.invalidateSize(),250);}
+ if(action==='backup')$('backupPanel').classList.add('mobile-open');
+ if(action==='all'||action==='water'||action==='electric'){
+  filterType=action==='all'?'all':action;showAllRecords=true;$('searchRecords').value='';
+  renderRecords();$('recordsPanel').classList.add('mobile-open');
+ }
+ updateNavigationButtons();
+}
+function drawerAction(action,record=true){
+ closeDrawer();
+ if(record){navigationHistory=navigationHistory.slice(0,navigationIndex+1);navigationHistory.push(action);navigationIndex=navigationHistory.length-1;}
+ showDrawerView(action);
+}
+function navigateBack(){if(navigationIndex<=0)return;navigationIndex--;showDrawerView(navigationHistory[navigationIndex]);}
+function navigateForward(){if(navigationIndex>=navigationHistory.length-1)return;navigationIndex++;showDrawerView(navigationHistory[navigationIndex]);}
+
+function updateDrawerCounts(){
+ if(!$('drawerTotal'))return;
+ $('drawerTotal').textContent=records.length;
+ $('drawerWater').textContent=records.filter(r=>r.type==='water').length;
+ $('drawerElectric').textContent=records.filter(r=>r.type==='electric').length;
+}
+
+/* CARTE */
+function initMap(){
+ map=L.map('map').setView([30.4278,-9.5981],13);
+ // Les icônes suivent le niveau de zoom : discrètes de loin, lisibles de près.
+ function updateMarkerScale(){
+  const z=map.getZoom();
+  const scale=Math.max(.62,Math.min(1.12,.68+(z-13)*.075));
+  map.getContainer().style.setProperty('--marker-scale',scale.toFixed(2));
+ }
+ map.on('zoomend',updateMarkerScale);
+ updateMarkerScale();
+ satellite=L.layerGroup([
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'© Esri'}),
+  L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:19})
+ ]);
+ streets=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'});
+ satellite.addTo(map);markers=L.layerGroup().addTo(map);drawnItems=new L.FeatureGroup().addTo(map);
+ map.addControl(new L.Control.Draw({position:'topleft',draw:{polygon:true,polyline:true,rectangle:true,circle:false,circlemarker:false,marker:false},edit:{featureGroup:drawnItems}}));
+ map.on(L.Draw.Event.CREATED,e=>{drawnItems.addLayer(e.layer);saveDrawings()});
+ map.on(L.Draw.Event.EDITED,saveDrawings);map.on(L.Draw.Event.DELETED,saveDrawings);
+ map.on('click',e=>{
+  if(!selectionMode)return;
+  selectionMode=false;map.getContainer().style.cursor='';
+  $('pickMapButton').textContent='Choisir sur la carte';$('pickMapButton').disabled=false;
+  setPosition(e.latlng.lat,e.latlng.lng);
+  $('locationHelp').textContent='Position choisie sur la carte. Vous pouvez maintenant enregistrer.';
+  $('mapMessage').textContent='Position sélectionnée. Complétez le formulaire puis enregistrez.';
+  openFormPanel();
+ });
+ loadDrawings();
+}
+function setMapType(t){map.removeLayer(satellite);map.removeLayer(streets);(t==='sat'?satellite:streets).addTo(map)}
+function markerIcon(color,type='water'){
+ const c=/^#[0-9a-fA-F]{6}$/.test(color||'')?color:(type==='electric'?'#e5a329':'#168bd0');
+ const glyph=type==='electric'
+  ? '<path d="M22 8 13 25h8l-2 12 12-19h-9l3-10Z" fill="#fff" stroke="#fff" stroke-linejoin="round"/>'
+  : '<path d="M22 8C18 15 12 21 12 27a10 10 0 0 0 20 0c0-6-6-12-10-19Z" fill="#fff"/>';
+ const html=`<div class="map-pin-wrap"><svg class="map-pin-art" viewBox="0 0 44 54" aria-hidden="true"><path d="M22 2C10 2 2 11 2 22c0 14 20 30 20 30s20-16 20-30C42 11 34 2 22 2Z" fill="${c}" stroke="#fff" stroke-width="3"/>${glyph}</svg></div>`;
+ return L.divIcon({className:'',html,iconSize:[36,44],iconAnchor:[18,42],popupAnchor:[0,-39]});
+}
+function setPosition(lat,lng){
+ currentLat=Number(lat);currentLng=Number(lng);
+ $('coords').textContent=currentLat.toFixed(6)+' , '+currentLng.toFixed(6);
+ if(draftMarker)map.removeLayer(draftMarker);
+ draftMarker=L.marker([currentLat,currentLng],{icon:markerIcon($('markerColor').value,selectedType)}).addTo(map);
+ draftMarker.bindPopup('Position du compteur').openPopup();map.setView([currentLat,currentLng],18);
+}
+function updateDraftColor(){if(draftMarker&&currentLat!==null)draftMarker.setIcon(markerIcon($('markerColor').value,selectedType))}
+function clearPosition(){
+ selectionMode=false;map.getContainer().style.cursor='';$('pickMapButton').textContent='Choisir sur la carte';$('pickMapButton').disabled=false;
+ currentLat=null;currentLng=null;$('coords').textContent='Aucune position sélectionnée';$('locationHelp').textContent='Choisissez un point sur la carte ou utilisez le GPS de votre téléphone.';
+ if(draftMarker){map.removeLayer(draftMarker);draftMarker=null}
+}
+function renderMarkers(){
+ if(!markers)return;
+ markers.clearLayers();markerById={};
+ records.forEach(r=>{
+  const lat=Number(r.lat),lng=Number(r.lng);
+  if(r.lat===null||r.lat===undefined||r.lng===null||r.lng===undefined||!Number.isFinite(lat)||!Number.isFinite(lng))return;
+  const marker=L.marker([lat,lng],{icon:markerIcon(r.color,r.type),riseOnHover:true,keyboard:true,title:(r.meter||r.contract||'Intervention AAKAIRI')});
+  marker.bindPopup(`<div style="min-width:165px;line-height:1.7"><b>${r.type==='water'?'💧 Eau':'⚡ Électricité'}</b><br>Intervention : ${safe(r.operation)}<br>Numéro : ${safe(r.meter)}<br>Contrat : ${safe(r.contract)}<br>Adresse : ${safe(r.address)}<br><button type="button" onclick="editRecord('${safe(r.id)}')">Modifier</button></div>`);
+  marker.addTo(markers);markerById[r.id]=marker;
+ });
+}
+
+function goToRecord(id){
+ const r=records.find(x=>x.id===id);if(!r)return;
+ closeDrawer();closeMobilePanels();
+ if(r.lat===null||r.lat===undefined||r.lng===null||r.lng===undefined||!Number.isFinite(Number(r.lat))||!Number.isFinite(Number(r.lng))){
+  $('mapMessage').textContent='Cette intervention n’a pas encore de coordonnées GPS.';
+  alert('Cette intervention ne possède pas de position. Appuyez sur Modifier, puis choisissez sa position sur la carte ou utilisez le GPS, et enregistrez.');
+  editRecord(id);return;
+ }
+ const point=[Number(r.lat),Number(r.lng)];
+ map.invalidateSize(true);
+ map.setView(point,19,{animate:true});
+ $('mapMessage').textContent='Intervention affichée : '+(r.meter||r.contract||'Sans numéro');
+ const marker=markerById[id];
+ setTimeout(()=>{map.invalidateSize(true);if(marker){marker.openPopup();}else{renderMarkers();markerById[id]?.openPopup();}},350);
+}
+
+
+/* GPS – COMPATIBLE NAVIGATEUR ET APK CAPACITOR */
+async function getAAKAIRIGPS(){
+ const cap=window.Capacitor;
+ const isNative=!!(cap&&typeof cap.isNativePlatform==='function'&&cap.isNativePlatform());
+
+ if(isNative){
+  const geo=cap?.Plugins?.Geolocation;
+  if(geo){
+   let permissions=await geo.checkPermissions();
+   if(permissions.location!=='granted'&&permissions.coarseLocation!=='granted'){
+    permissions=await geo.requestPermissions();
+   }
+   if(permissions.location!=='granted'&&permissions.coarseLocation!=='granted'){
+    throw new Error('Autorisation GPS refusée. Autorisez la localisation dans les paramètres Android.');
+   }
+   const p=await geo.getCurrentPosition({enableHighAccuracy:true,timeout:30000,maximumAge:0});
+   return {lat:p.coords.latitude,lng:p.coords.longitude,accuracy:p.coords.accuracy};
+  }
+ }
+
+ if(!navigator.geolocation)throw new Error('GPS non disponible sur cet appareil.');
+ return new Promise((resolve,reject)=>{
+  navigator.geolocation.getCurrentPosition(
+   p=>resolve({lat:p.coords.latitude,lng:p.coords.longitude,accuracy:p.coords.accuracy}),
+   error=>{
+    let message='Impossible de déterminer la position GPS.';
+    if(error.code===1)message='Autorisation GPS refusée. Autorisez la localisation.';
+    if(error.code===2)message='Position GPS indisponible. Activez le GPS de votre téléphone.';
+    if(error.code===3)message='Délai GPS dépassé. Réessayez dans un endroit dégagé.';
+    reject(new Error(message));
+   },
+   {enableHighAccuracy:true,timeout:30000,maximumAge:0}
+  );
+ });
+}
+
+async function locateMe(){
+ try{
+  $('mapMessage').textContent='Recherche de votre position GPS...';
+  const p=await getAAKAIRIGPS();
+  const position=[p.lat,p.lng];
+  map.setView(position,18);
+  if(window.myLocationMarker)map.removeLayer(window.myLocationMarker);
+  window.myLocationMarker=L.circleMarker(position,{
+   radius:9,color:'#ffffff',weight:3,fillColor:'#079875',fillOpacity:1
+  }).addTo(map);
+  window.myLocationMarker.bindPopup('Votre position actuelle').openPopup();
+  $('mapMessage').textContent='Position GPS : '+p.lat.toFixed(6)+' , '+p.lng.toFixed(6)+' (Précision : '+Math.round(p.accuracy)+' m)';
+ }catch(error){
+  console.error('GPS:',error);$('mapMessage').textContent='Erreur GPS';
+  alert(error.message||'Impossible de déterminer votre position.');
+ }
+}
+
+async function locateForForm(){
+ try{
+  selectionMode=false;map.getContainer().style.cursor='';$('pickMapButton').textContent='Choisir sur la carte';$('pickMapButton').disabled=false;
+  $('coords').textContent='Recherche de votre position GPS...';
+  const p=await getAAKAIRIGPS();
+  setPosition(p.lat,p.lng);
+  $('coords').textContent=p.lat.toFixed(6)+' , '+p.lng.toFixed(6)+' (Précision : '+Math.round(p.accuracy)+' m)';
+  $('locationHelp').textContent='Votre position actuelle a été ajoutée comme emplacement de l’intervention.';
+  $('mapMessage').textContent='Position GPS sélectionnée pour cette intervention.';
+ }catch(error){
+  console.error('GPS:',error);$('coords').textContent='Position GPS indisponible';
+  alert(error.message||'Impossible de déterminer votre position GPS.');
+ }
+}
+
+/* DESSINS SUR LA CARTE */
+function saveDrawings(){
+ drawings=[];drawnItems.eachLayer(layer=>drawings.push(layer.toGeoJSON()));
+ try{localStorage.setItem('aakairi_drawings_v2',JSON.stringify(drawings))}catch(e){}
+}
+function loadDrawings(){
+ try{
+  drawings=JSON.parse(localStorage.getItem('aakairi_drawings_v2')||'[]');
+  drawings.forEach(f=>{try{L.geoJSON(f).eachLayer(l=>drawnItems.addLayer(l))}catch(e){}});
+ }catch(e){drawings=[]}
+}
+
+/* PHOTOS */
+function compressImage(file){
+ return new Promise((resolve,reject)=>{
+  const reader=new FileReader();
+  reader.onload=()=>{
+   const img=new Image();
+   img.onload=()=>{
+    const max=1100,ratio=Math.min(max/img.width,max/img.height,1);
+    const canvas=document.createElement('canvas');
+    canvas.width=Math.max(1,Math.round(img.width*ratio));canvas.height=Math.max(1,Math.round(img.height*ratio));
+    canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+    canvas.toBlob(blob=>{
+     if(!blob)return reject(new Error('Échec de compression.'));
+     const fr=new FileReader();fr.onload=()=>resolve(fr.result);fr.onerror=reject;fr.readAsDataURL(blob);
+    },'image/jpeg',.65);
+   };
+   img.onerror=()=>reject(new Error('Image invalide.'));img.src=reader.result;
+  };
+  reader.onerror=reject;reader.readAsDataURL(file);
+ });
+}
+async function addPhotos(e){
+ const files=Array.from(e.target.files||[]),remaining=3-currentPhotos.length;
+ if(remaining<=0){alert('Maximum 3 photos par compteur.');e.target.value='';return}
+ if(files.length>remaining)alert('Seules les '+remaining+' première(s) photo(s) seront ajoutées.');
+ const chosen=files.slice(0,remaining);e.target.disabled=true;let added=0;
+ for(let i=0;i<chosen.length;i++){
+  if(!chosen[i].type.startsWith('image/'))continue;
+  $('photoStatus').textContent=`Préparation de la photo ${i+1}/${chosen.length}...`;
+  try{const data=await compressImage(chosen[i]);currentPhotos.push({data,url:data});added++;renderPhotos()}
+  catch(err){alert(errorText(err))}
+ }
+ e.target.disabled=false;e.target.value='';$('photoStatus').textContent=`${added} photo(s) préparée(s).`;
+}
+function renderPhotos(){
+ const box=$('photoPreview');box.innerHTML='';
+ currentPhotos.forEach((p,i)=>{
+  const div=document.createElement('div');div.className='photo';
+  const img=document.createElement('img');img.alt='Photo du compteur';img.src=p.url||p.data||'';
+  img.onclick=()=>{if(img.src)openLightbox(img.src)};
+  const btn=document.createElement('button');btn.textContent='×';btn.type='button';btn.onclick=()=>removePhoto(i);
+  div.append(img,btn);box.append(div);
+ });
+}
+async function removePhoto(index){
+ const p=currentPhotos[index];if(!p)return;
+ if(p.path){
+  const pin=prompt('Saisissez le PIN pour supprimer cette photo.');
+  if(pin===null)return;if(!/^[0-9]{4}$/.test(pin))return alert('PIN invalide.');
+  if(!editingId)return;
+  try{
+   const {error:verifyError}=await db.rpc('verify_meter_delete_pin',{p_id:editingId,p_pin:pin});
+   if(verifyError)throw verifyError;
+   const {error:removeError}=await db.storage.from(BUCKET).remove([p.path]);
+   if(removeError)throw removeError;
+   const updated=currentPhotos.filter((_,i)=>i!==index),row=records.find(x=>x.id===editingId);
+   const {error:updateError}=await db.from('meters').update({photos:updated.filter(x=>x.path).map(x=>x.path)}).eq('id',editingId);
+   if(updateError)throw updateError;
+   currentPhotos=updated;if(row)row.photos=updated;renderPhotos();renderRecords();
+  }catch(err){alert('Suppression impossible : '+pinError(err))}
+ }else{currentPhotos.splice(index,1);renderPhotos()}
+}
+
+/* STOCKAGE CLOUD */
+async function uploadPhoto(id,data,index,total){
+ const blob=await(await fetch(data)).blob();
+ const path=id+'/'+Date.now()+'_'+Math.random().toString(36).slice(2)+'.jpg';
+ $('photoStatus').textContent=`Envoi de la photo ${index}/${total}...`;
+ const {error}=await db.storage.from(BUCKET).upload(path,blob,{contentType:'image/jpeg',cacheControl:'3600',upsert:false});
+ if(error)throw error;return path;
+}
+async function getPhotoURL(path){
+ const {data,error}=await db.storage.from(BUCKET).createSignedUrl(path,3600);
+ if(error)throw error;return data?.signedUrl||'';
+}
+async function hydratePhotos(paths){
+ const result=[];
+ for(const item of paths||[]){
+  if(typeof item!=='string')continue;
+  if(item.startsWith('data:image/'))result.push({data:item,url:item});
+  else{try{result.push({path:item,url:await getPhotoURL(item)})}catch(e){result.push({path:item,url:''})}}
+ }
+ return result;
+}
+
+/* BASE DE DONNÉES */
+function fromRow(row){
+ return {id:row.id,type:row.meter_type,meter:row.meter_number||'',contract:row.contract_number||'',phone:row.phone||'',address:row.address||'',notes:row.notes||'',lat:row.latitude,lng:row.longitude,photos:row.photos||[],date:row.created_at,operation:row.operation||'Pose',color:row.marker_color||'#168bd0'};
+}
+function toRow(r,paths){
+ return {id:r.id,user_id:sessionUser.id,meter_type:r.type,meter_number:r.meter||'',contract_number:r.contract||'',phone:r.phone||'',address:r.address||'',notes:r.notes||'',latitude:r.lat,longitude:r.lng,photos:paths,operation:r.operation||'Pose',marker_color:r.color||'#168bd0',updated_at:new Date().toISOString()};
+}
+async function loadCloud(){
+ const {data,error}=await db.from('meters').select('*').eq('user_id',sessionUser.id).order('created_at',{ascending:false});
+ if(error)throw error;const result=[];
+ for(const row of data||[]){const r=fromRow(row);r.photos=await hydratePhotos(r.photos);result.push(r)}
+ return result;
+}
+async function startApp(){
+ setStatus('Chargement des données...');
+ try{records=await loadCloud();renderAll();setStatus('Connecté au cloud')}
+ catch(e){console.error(e);setStatus('Erreur de synchronisation');alert('Impossible de charger les données :\n'+errorText(e))}
+}
+
+/* FORMULAIRE */
+function chooseType(type){
+ selectedType=type;$('waterBtn').classList.toggle('active',type==='water');$('electricBtn').classList.toggle('active',type==='electric');
+ if(!editingId)$('markerColor').value=type==='water'?'#168bd0':'#e5a329';updateDraftColor();
+}
+function resetForm(){
+ selectionMode=false;if(map)map.getContainer().style.cursor='';if($('pickMapButton')){$('pickMapButton').textContent='Choisir sur la carte';$('pickMapButton').disabled=false;}
+ closeMobilePanels();editingId=null;currentPhotos=[];['meter','contract','phone','address','notes'].forEach(id=>$(id).value='');
+ $('operation').value='Pose';$('photoInput').value='';$('creationDate').value='Automatique à l’enregistrement';$('formTitle').textContent='Ajouter un compteur';
+ $('saveButton').textContent='Enregistrer';$('cancelButton').style.display='none';
+ $('photoStatus').textContent='Appuyez sur une photo pour l’agrandir.';$('photoProgress').style.width='0%';
+ $('markerColor').value='#168bd0';clearPosition();chooseType('water');renderPhotos();
+}
+function editRecord(id){
+ const r=records.find(x=>x.id===id);if(!r)return;
+ editingId=id;selectedType=r.type||'water';
+ $('waterBtn').classList.toggle('active',selectedType==='water');$('electricBtn').classList.toggle('active',selectedType==='electric');
+ $('meter').value=r.meter||'';$('contract').value=r.contract||'';$('phone').value=r.phone||'';
+ $('address').value=r.address||'';$('notes').value=r.notes||'';$('operation').value=r.operation||'Pose';
+ $('markerColor').value=r.color||'#168bd0';$('creationDate').value=r.date?new Date(r.date).toLocaleString('fr-FR'):'Date inconnue';currentPhotos=(r.photos||[]).map(p=>({...p}));renderPhotos();
+ if(r.lat!=null&&r.lng!=null){
+  currentLat=Number(r.lat);currentLng=Number(r.lng);$('coords').textContent=currentLat.toFixed(6)+' , '+currentLng.toFixed(6);
+  map.setView([currentLat,currentLng],17);if(draftMarker)map.removeLayer(draftMarker);
+  draftMarker=L.marker([currentLat,currentLng],{icon:markerIcon(r.color,r.type)}).addTo(map);
+ }else clearPosition();
+ $('formTitle').textContent='Modifier le compteur';$('saveButton').textContent='Enregistrer les modifications';
+ $('cancelButton').style.display='block';if(window.innerWidth<=850)$('formPanel').classList.add('mobile-open');$('formPanel').scrollIntoView({behavior:'smooth'});
+}
+
+/* ENREGISTREMENT */
+async function saveRecord(){
+ if(busy)return;
+ const meter=$('meter').value.trim(),contract=$('contract').value.trim();
+ if(!meter&&!contract)return alert('Saisissez le numéro du compteur ou du contrat.');
+ if(currentLat===null||currentLng===null||!Number.isFinite(Number(currentLat))||!Number.isFinite(Number(currentLng))){
+  alert('Choisissez d’abord la position de cette intervention : appuyez sur « Définir par GPS » ou touchez directement son emplacement sur la carte.');
+  $('formPanel').classList.add('mobile-open');$('mapMessage').textContent='Sélectionnez l’emplacement de l’intervention sur la carte, puis revenez enregistrer.';
+  return;
+ }
+ if(currentPhotos.length>3)return alert('Maximum 3 photos.');
+ busy=true;$('saveButton').disabled=true;$('photoInput').disabled=true;$('photoProgress').style.width='0%';
+ const id=editingId||newId(),old=records.find(r=>r.id===id);
+ const oldPaths=(old?.photos||[]).map(p=>p.path).filter(Boolean),uploaded=[];
+ let rowSaved=false;
+ const r={id,type:selectedType,meter,contract,phone:$('phone').value.trim(),address:$('address').value.trim(),notes:$('notes').value.trim(),lat:currentLat,lng:currentLng,operation:$('operation').value,color:$('markerColor').value,date:old?.date||new Date().toISOString()};
+ try{
+  setStatus('Enregistrement du compteur...');
+  const retained=currentPhotos.filter(p=>p.path).map(p=>p.path);
+  const {error:firstError}=await db.from('meters').upsert(toRow(r,retained));
+  if(firstError)throw firstError;rowSaved=true;
+  const newPhotos=currentPhotos.filter(p=>p.data&&!p.path),finalPaths=[...retained];
+  for(let i=0;i<newPhotos.length;i++){
+   const path=await uploadPhoto(id,newPhotos[i].data,i+1,newPhotos.length);
+   uploaded.push(path);finalPaths.push(path);$('photoProgress').style.width=Math.round((i+1)/Math.max(newPhotos.length,1)*100)+'%';
+  }
+  const {error:finalError}=await db.from('meters').upsert(toRow(r,finalPaths));
+  if(finalError)throw finalError;
+  r.photos=await hydratePhotos(finalPaths);
+  if(editingId)records=records.map(x=>x.id===id?r:x);else records.unshift(r);
+  renderAll();
+  const savedPoint=[Number(r.lat),Number(r.lng)];
+  resetForm();
+  map.invalidateSize(true);map.setView(savedPoint,18,{animate:true});
+  setTimeout(()=>{map.invalidateSize(true);markerById[id]?.openPopup();},300);
+  $('mapMessage').textContent='Intervention enregistrée et affichée sur la carte.';
+  setStatus('Enregistré avec succès');
+  const removed=oldPaths.filter(p=>!finalPaths.includes(p));
+  if(removed.length){
+   const {error:removeError}=await db.storage.from(BUCKET).remove(removed);
+   if(removeError)console.warn('Anciennes photos non supprimées :',errorText(removeError));
+  }
+ }catch(e){
+  console.error('Save error:',e);
+  if(uploaded.length){const {error:cleanupError}=await db.storage.from(BUCKET).remove(uploaded);if(cleanupError)console.warn(errorText(cleanupError))}
+  setStatus('Échec de l’enregistrement');alert('Enregistrement impossible :\n'+errorText(e));
+  if(rowSaved)alert('Le compteur peut avoir été créé sans toutes ses photos. Vérifiez la liste avant de recommencer.');
+ }finally{busy=false;$('saveButton').disabled=false;$('photoInput').disabled=false}
+}
+
+/* SUPPRESSION PROTÉGÉE PAR PIN */
+async function deleteRecord(id){
+ const r=records.find(x=>x.id===id);if(!r)return;
+ if(!confirm('Supprimer ce compteur et toutes ses photos ?'))return;
+ const pin=prompt('Saisissez votre PIN de sécurité à 4 chiffres pour confirmer la suppression.');
+ if(pin===null)return;if(!/^[0-9]{4}$/.test(pin))return alert('PIN invalide.');
+ try{
+  setStatus('Vérification du PIN...');
+  const {data:photoPaths,error:verifyError}=await db.rpc('verify_meter_delete_pin',{p_id:id,p_pin:pin});
+  if(verifyError)throw verifyError;
+  const paths=Array.isArray(photoPaths)?photoPaths.filter(x=>typeof x==='string'):[];
+  if(paths.length){setStatus('Suppression des photos...');const {error:storageError}=await db.storage.from(BUCKET).remove(paths);if(storageError)throw storageError}
+  const {error:deleteError}=await db.rpc('delete_meter_with_pin',{p_id:id,p_pin:pin});
+  if(deleteError)throw deleteError;
+  records=records.filter(x=>x.id!==id);if(editingId===id)resetForm();renderAll();setStatus('Compteur supprimé');
+ }catch(e){console.error(e);setStatus('Échec de suppression');alert('Suppression impossible :\n'+pinError(e))}
+}
+
+/* LISTE ET RECHERCHE */
+function toggleAllRecords(){showAllRecords=!showAllRecords;if(showAllRecords){$('searchRecords').value='';filterType='all'}renderRecords()}
+function setFilter(t){filterType=t;showAllRecords=true;renderRecords()}
+function renderStats(){
+ $('total').textContent=records.length;$('waterTotal').textContent=records.filter(r=>r.type==='water').length;$('electricTotal').textContent=records.filter(r=>r.type==='electric').length;
+}
+function renderRecords(){
+ const q=$('searchRecords').value.trim().toLowerCase(),box=$('records'),button=$('toggleRecordsButton');box.innerHTML='';
+ if(button)button.textContent=showAllRecords?'Masquer la liste des compteurs':'Afficher tous les compteurs';
+ if(!q&&!showAllRecords){box.innerHTML='<div class="empty">La liste est masquée. Recherchez un compteur ou cliquez sur « Afficher tous les compteurs ».</div>';return}
+ const list=records.filter(r=>{
+  const typeOK=filterType==='all'||r.type===filterType;
+  const text=[r.meter,r.contract,r.phone,r.address,r.notes,r.operation].join(' ').toLowerCase();
+  return typeOK&&text.includes(q);
+ });
+ if(!list.length){box.innerHTML='<div class="empty">Aucun compteur correspondant.</div>';return}
+ list.forEach(r=>{
+  const div=document.createElement('div');div.className='record';
+  div.innerHTML=`<div class="record-title">${r.type==='water'?'💧':'⚡'} ${safe(r.meter||'Sans numéro')}</div>
+   <span class="tag">${r.type==='water'?'Eau':'Électricité'}</span><span class="tag operation">${safe(r.operation||'Pose')}</span>
+   <div class="record-info clickable">Contrat : ${safe(r.contract||'-')}<br>Téléphone : ${safe(r.phone||'-')}<br>Adresse : ${safe(r.address||'-')}<br>Photos : ${(r.photos||[]).length}<br><span style="color:#2478d4;font-weight:bold">Afficher la position sur la carte</span></div>
+   <div class="record-actions"><button class="btn" data-edit>Modifier</button><button class="btn" data-locate>Carte</button><button class="btn primary" data-google>Google Maps</button><button class="btn danger" data-delete>Supprimer</button></div>`;
+  div.querySelector('.record-info').onclick=()=>goToRecord(r.id);
+  div.querySelector('[data-edit]').onclick=()=>editRecord(r.id);
+  div.querySelector('[data-delete]').onclick=()=>deleteRecord(r.id);
+  div.querySelector('[data-locate]').onclick=()=>goToRecord(r.id);
+  div.querySelector('[data-google]').onclick=()=>openGoogleDestination(r);
+  box.append(div);
+ });
+}
+
+/* GOOGLE MAPS */
+function openGoogleSearch(){
+ const q=$('mapSearch').value.trim();if(!q)return alert('Saisissez un lieu ou une adresse.');
+ window.open('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q),'_blank');
+}
+function openGoogleDestination(r){
+ if(r.lat==null||r.lng==null)return alert('Aucune coordonnée enregistrée.');
+ const url='https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(r.lat+','+r.lng)+'&travelmode=driving';
+ window.open(url,'_blank');
+}
+
+/* AGRANDIR LES PHOTOS */
+function openLightbox(src){if(!src)return;$('lightboxImage').src=src;$('lightbox').classList.add('show')}
+function closeLightbox(){$('lightbox').classList.remove('show');$('lightboxImage').src=''}
+
+/* EXPORT JSON AVEC PHOTOS */
+async function blobToDataURL(blob){
+ return new Promise((resolve,reject)=>{const f=new FileReader();f.onload=()=>resolve(f.result);f.onerror=reject;f.readAsDataURL(blob)});
+}
+async function exportBackup(){
+ try{
+  setStatus('Préparation de la sauvegarde...');const exported=[];
+  for(const r of records){
+   const copy={...r,photos:[]};
+   for(const p of r.photos||[]){
+    if(p.data)copy.photos.push(p.data);
+    else if(p.path){
+     const {data,error}=await db.storage.from(BUCKET).download(p.path);
+     if(!error&&data)copy.photos.push(await blobToDataURL(data));else copy.photos.push({path:p.path});
+    }
+   }
+   exported.push(copy);
+  }
+  const blob=new Blob([JSON.stringify({app:'AAKAIRI',records:exported,drawings})],{type:'application/json'});
+  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='AAKAIRI-backup.json';a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),2000);setStatus('Sauvegarde exportée');
+ }catch(e){console.error(e);alert('Échec de l’exportation : '+errorText(e))}
+}
+
+/* IMPORT JSON */
+async function importBackup(e){
+ const file=e.target.files[0];if(!file)return;
+ if(!confirm('Importer les compteurs de ce fichier ?')){e.target.value='';return}
+ try{
+  const backup=JSON.parse(await file.text()),incoming=Array.isArray(backup)?backup:backup.records;
+  if(!Array.isArray(incoming))throw new Error('Fichier JSON invalide.');
+  let count=0,failed=0;
+  for(const item of incoming){
+   const id=newId(),paths=[],uploaded=[];
+   try{
+    const r={id,type:item.type==='electric'?'electric':'water',meter:item.meter||'',contract:item.contract||'',phone:item.phone||'',address:item.address||'',notes:item.notes||'',lat:item.lat??null,lng:item.lng??null,operation:item.operation||'Pose',color:item.color||'#168bd0'};
+    const {error:firstError}=await db.from('meters').insert(toRow(r,[]));if(firstError)throw firstError;
+    const photoList=(item.photos||[]).slice(0,3);
+    for(let i=0;i<photoList.length;i++){
+     const p=photoList[i],data=typeof p==='string'&&p.startsWith('data:image/')?p:p?.data;
+     if(data){const path=await uploadPhoto(id,data,i+1,photoList.length);paths.push(path);uploaded.push(path)}
+    }
+    const {error:finalError}=await db.from('meters').update({photos:paths}).eq('id',id);if(finalError)throw finalError;count++;
+   }catch(err){failed++;console.error('Import error:',errorText(err));if(uploaded.length)await db.storage.from(BUCKET).remove(uploaded)}
+  }
+  if(Array.isArray(backup.drawings)){
+   drawings=backup.drawings;localStorage.setItem('aakairi_drawings_v2',JSON.stringify(drawings));drawnItems.clearLayers();loadDrawings();
+  }
+  records=await loadCloud();renderAll();setStatus('Importation terminée');
+  alert('Compteurs importés : '+count+(failed?' | Échecs : '+failed:''));
+ }catch(err){console.error(err);alert('Échec de l’importation :\n'+errorText(err))}
+ e.target.value='';
+}
+
+/* IMPORT KMZ / KML */
+function xmlText(parent,tag){const el=parent.getElementsByTagNameNS('*',tag)[0];return el?.textContent?.trim()||''}
+function cleanDescription(value){if(!value)return '';const doc=new DOMParser().parseFromString(value,'text/html');return (doc.body.textContent||'').trim()}
+function normalizeKey(value){return String(value||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim()}
+function getPlacemarkData(pm){
+ const result={};
+ Array.from(pm.getElementsByTagNameNS('*','Data')).forEach(el=>{const key=el.getAttribute('name'),value=xmlText(el,'value');if(key&&value)result[key]=value});
+ Array.from(pm.getElementsByTagNameNS('*','SimpleData')).forEach(el=>{const key=el.getAttribute('name'),value=el.textContent.trim();if(key&&value)result[key]=value});
+ return result;
+}
+function findMetadata(data,patterns){
+ for(const [key,value] of Object.entries(data)){const normalized=normalizeKey(key);if(patterns.some(pattern=>pattern.test(normalized))&&String(value).trim())return String(value).trim()}
+ return '';
+}
+async function importKMZ(e){
+ const file=e.target.files?.[0];if(!file)return;
+ const answer=prompt('Type des compteurs à importer :\nÉcrivez water pour Eau\nÉcrivez electric pour Électricité','water');
+ if(answer===null){e.target.value='';return}
+ const meterType=answer.trim().toLowerCase();
+ if(!['water','electric'].includes(meterType)){alert('Type invalide. Écrivez water ou electric.');e.target.value='';return}
+ if(!confirm('Importer les positions du fichier KMZ/KML dans AAKAIRI ?')){e.target.value='';return}
+ try{
+  if(!sessionUser)throw new Error('Vous devez être connecté.');
+  setStatus('Lecture du fichier KMZ/KML...');let kmlText='';
+  if(file.name.toLowerCase().endsWith('.kmz')){
+   if(typeof JSZip==='undefined')throw new Error('La bibliothèque KMZ ne se charge pas.');
+   const zip=await JSZip.loadAsync(file),kmlFiles=Object.values(zip.files).filter(f=>!f.dir&&f.name.toLowerCase().endsWith('.kml'));
+   if(!kmlFiles.length)throw new Error('Aucun fichier KML trouvé dans le KMZ.');
+   const selected=kmlFiles.find(f=>f.name.toLowerCase().endsWith('doc.kml'))||kmlFiles[0];kmlText=await selected.async('text');
+  }else kmlText=await file.text();
+  const xml=new DOMParser().parseFromString(kmlText,'application/xml');
+  if(xml.querySelector('parsererror'))throw new Error('Le fichier KML est invalide.');
+  const placemarks=Array.from(xml.getElementsByTagNameNS('*','Placemark'));
+  if(!placemarks.length)throw new Error('Aucun Placemark trouvé dans le fichier.');
+  let imported=0,duplicates=0,failed=0,ignored=0;
+  for(let index=0;index<placemarks.length;index++){
+   const pm=placemarks[index];
+   try{
+    const point=pm.getElementsByTagNameNS('*','Point')[0];if(!point){ignored++;continue}
+    const coordinateText=xmlText(point,'coordinates');if(!coordinateText){ignored++;continue}
+    const firstCoordinate=coordinateText.trim().split(/\s+/)[0],parts=firstCoordinate.split(',');
+    const lng=Number(parts[0]),lat=Number(parts[1]);
+    if(!Number.isFinite(lat)||!Number.isFinite(lng)||lat<-90||lat>90||lng<-180||lng>180){ignored++;continue}
+    const name=xmlText(pm,'name'),description=cleanDescription(xmlText(pm,'description')),metadata=getPlacemarkData(pm);
+    const meter=findMetadata(metadata,[/meter/,/compteur/,/numero compteur/,/num compteur/])||name;
+    const contract=findMetadata(metadata,[/contract/,/contrat/]);
+    const phone=findMetadata(metadata,[/phone/,/telephone/,/^tel$/,/gsm/]);
+    const address=findMetadata(metadata,[/address/,/adresse/,/quartier/,/rue/]);
+    let operation=findMetadata(metadata,[/operation/,/intervention/])||'Pose';
+    const allowedOperations=['Déposer','Coupure','Changer','Pose'];
+    operation=allowedOperations.find(item=>normalizeKey(item)===normalizeKey(operation))||'Pose';
+    const duplicate=records.some(r=>r.type===meterType&&r.lat!=null&&r.lng!=null&&Math.abs(Number(r.lat)-lat)<0.000001&&Math.abs(Number(r.lng)-lng)<0.000001);
+    if(duplicate){duplicates++;continue}
+    const metadataText=Object.entries(metadata).map(([key,value])=>key+' : '+value).join('\n');
+    const notes=[description,metadataText].filter(Boolean).join('\n\n');
+    const r={id:newId(),type:meterType,meter,contract,phone,address,notes,lat,lng,photos:[],operation,color:meterType==='water'?'#168bd0':'#e5a329',date:new Date().toISOString()};
+    const {error}=await db.from('meters').insert(toRow(r,[]));if(error)throw error;
+    records.unshift(r);imported++;
+   }catch(err){failed++;console.error('Erreur Placemark '+(index+1),err)}
+  }
+  renderAll();setStatus('Importation KMZ terminée');
+  alert('Importation terminée.\n\nCompteurs importés : '+imported+'\nDoublons ignorés : '+duplicates+'\nÉléments sans point ignorés : '+ignored+'\nÉchecs : '+failed);
+ }catch(err){console.error(err);setStatus('Échec de l’importation KMZ');alert('Importation impossible :\n'+errorText(err))}
+ e.target.value='';
+}
+
+/* AFFICHAGE */
+function renderAll(){renderStats();renderRecords();renderMarkers();updateDrawerCounts()}
+
+/* DÉMARRAGE */
+initMap();
+window.addEventListener('resize',()=>{if(map)setTimeout(()=>map.invalidateSize(),120)});
+(async()=>{
+ const {data,error}=await db.auth.getSession();
+ if(error){console.error(error);return}
+ if(data.session){sessionUser=data.session.user;await enterApp()}
+})();
+</script>
+</body>
+</html>
