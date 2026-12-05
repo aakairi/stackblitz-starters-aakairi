@@ -300,6 +300,7 @@ footer{text-align:center;color:#718096;font-size:11px;padding:15px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script type="module" src="/src/main.js"></script>
 
 <script>
 /* CONFIGURATION */
@@ -520,7 +521,7 @@ async function getAAKAIRIGPS(){
  const isNative=!!(cap&&typeof cap.isNativePlatform==='function'&&cap.isNativePlatform());
 
  if(isNative){
-  const geo=cap?.Plugins?.Geolocation;
+  const geo=window.AAKAIRIGeolocation||cap?.Plugins?.Geolocation;
   if(geo){
    let permissions=await geo.checkPermissions();
    if(permissions.location!=='granted'&&permissions.coarseLocation!=='granted'){

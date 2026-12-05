@@ -1,0 +1,9 @@
+{
+  "appId": "com.aakairi.interventions",
+  "appName": "AAKAIRI",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  }
+}
