@@ -379,7 +379,7 @@ header{background:linear-gradient(112deg,#07336d 0%,#0759ad 58%,#0878df 100%);pa
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script type="module" src="/src/native-export.js"></script>
 <!-- Vite entry removed: this app runs from the inline script below. -->
 
 <script>
@@ -1012,36 +1012,47 @@ function closeLightbox(){$('lightbox').classList.remove('show');$('lightboxImage
 /* EXPORT EXCEL DES INTERVENTIONS */
 async function exportExcel(){
  const headers=['N°','Numéro de contrat','Numéro de compteur','Index','Type de compteur','Type d’intervention','Téléphone','Adresse','Observations','Latitude','Longitude','Nombre de photos','Liens des photos','Date'];
- const rows=records.map((r,i)=>({
-  'N°':i+1,'Numéro de contrat':r.contract||'','Numéro de compteur':r.meter||'','Index':r.index||'',
-  'Type de compteur':r.type==='water'?'Eau':r.type==='electric'?'Électricité':(r.type||''),
-  'Type d’intervention':r.operation||'Pose','Téléphone':r.phone||'','Adresse':r.address||'','Observations':r.notes||'',
-  'Latitude':r.lat??'','Longitude':r.lng??'','Nombre de photos':(r.photos||[]).length,
-  'Liens des photos':(r.photos||[]).map(p=>p.url||'').filter(Boolean).join(' | '),
-  'Date':r.date?new Date(r.date).toLocaleString('fr-FR'):''
- }));
  try{
   setStatus('Préparation du fichier Excel...');
-  if(window.XLSX){
-   const ws=XLSX.utils.json_to_sheet(rows,{header:headers});
+  const rows=records.map((r,i)=>[
+   i+1,r.contract||'',r.meter||'',r.index||'',
+   r.type==='water'?'Eau':r.type==='electric'?'Électricité':(r.type||''),
+   r.operation||'Pose',r.phone||'',r.address||'',r.notes||'',
+   r.lat??'',r.lng??'',(r.photos||[]).length,
+   (r.photos||[]).map(p=>p.url||'').filter(Boolean).join(' | '),
+   r.date?new Date(r.date).toLocaleString('fr-FR'):''
+  ]);
+  const XLSX=window.AAKAIRI_XLSX||window.XLSX;
+  if(XLSX){
+   const ws=XLSX.utils.aoa_to_sheet([headers,...rows]);
    ws['!cols']=[{wch:6},{wch:22},{wch:22},{wch:14},{wch:18},{wch:20},{wch:16},{wch:30},{wch:35},{wch:13},{wch:13},{wch:14},{wch:55},{wch:22}];
-   ws['!autofilter']={ref:ws['!ref']||'A1:N1'};
-   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Interventions');
+   if(rows.length)ws['!autofilter']={ref:'A1:N'+(rows.length+1)};
+   const wb=XLSX.utils.book_new();
+   XLSX.utils.book_append_sheet(wb,ws,'Interventions');
    const bytes=XLSX.write(wb,{bookType:'xlsx',type:'array'});
-   downloadExportFile(new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'AAKAIRI-Interventions.xlsx');
-   setStatus('Fichier Excel téléchargé');return;
+   await downloadExportFile(new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'AAKAIRI-Interventions.xlsx');
+   setStatus('Fichier Excel prêt à enregistrer');
+   return;
   }
-  const csv=[headers.join(';'),...rows.map(row=>headers.map(h=>'"'+String(row[h]??'').replace(/"/g,'""')+'"').join(';'))].join('\r\n');
-  downloadExportFile(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}),'AAKAIRI-Interventions.csv');
-  setStatus('Fichier compatible Excel téléchargé (CSV)');
- }catch(e){console.error(e);alert('Échec de l’export Excel : '+errorText(e));setStatus('Erreur export Excel')}
+  const csv=[headers,...rows].map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\\r\\n');
+  await downloadExportFile(new Blob(['\\ufeff',csv],{type:'text/csv;charset=utf-8'}),'AAKAIRI-Interventions.csv');
+  setStatus('Fichier compatible Excel prêt à enregistrer (CSV)');
+ }catch(e){
+  console.error('Excel export error:',e);
+  alert('Échec de l’export Excel : '+errorText(e));
+  setStatus('Erreur export Excel');
+ }
 }
-function downloadExportFile(blob,filename){
+async function downloadExportFile(blob,filename){
+ if(typeof window.aakairiNativeExport==='function'){
+  await window.aakairiNativeExport(blob,filename);
+  return;
+ }
  const url=URL.createObjectURL(blob),a=document.createElement('a');
- a.href=url;a.download=filename;a.style.display='none';document.body.appendChild(a);a.click();a.remove();
+ a.href=url;a.download=filename;a.style.display='none';
+ document.body.appendChild(a);a.click();a.remove();
  setTimeout(()=>URL.revokeObjectURL(url),60000);
 }
-
 /* EXPORT JSON AVEC PHOTOS */
 async function blobToDataURL(blob){
  return new Promise((resolve,reject)=>{const f=new FileReader();f.onload=()=>resolve(f.result);f.onerror=reject;f.readAsDataURL(blob)});
