@@ -510,7 +510,7 @@ function initMap(){
  // Les icônes suivent le niveau de zoom : discrètes de loin, lisibles de près.
  function updateMarkerScale(){
   const z=map.getZoom();
-  const scale=Math.max(.62,Math.min(1.12,.68+(z-13)*.075));
+  const scale=Math.max(.44,Math.min(.78,.49+(z-13)*.055));
   map.getContainer().style.setProperty('--marker-scale',scale.toFixed(2));
  }
  map.on('zoomend',updateMarkerScale);
