@@ -99,7 +99,7 @@ footer{text-align:center;color:#718096;font-size:11px;padding:15px}
 :root{--navy:#10243a;--blue:#2386d8;--surface:#fff;--muted:#718096}
 .menu-trigger{display:none}
 #drawerBackdrop{display:none;position:fixed;inset:0;background:#07152580;z-index:12000}
-#appDrawer{position:fixed;z-index:12001;top:0;bottom:0;left:0;width:min(86vw,350px);background:#fff;box-shadow:12px 0 40px #0002;transform:translateX(-110%);transition:transform .25s ease;padding:18px;overflow:auto}
+#appDrawer{position:fixed;z-index:12001;top:0;bottom:0;left:0;width:min(76vw,290px);background:#fff;box-shadow:12px 0 40px #0002;transform:translateX(-110%);transition:transform .25s ease;padding:16px;overflow:auto}
 #appDrawer.open{transform:translateX(0)}
 #drawerBackdrop.show{display:block}
 .drawer-brand{font-size:20px;font-weight:800;color:#10243a;padding:8px 4px 18px;border-bottom:1px solid #e7edf3}
@@ -847,9 +847,17 @@ async function deleteRecord(id){
 /* LISTE ET RECHERCHE */
 function toggleAllRecords(){showAllRecords=!showAllRecords;if(showAllRecords){$('searchRecords').value='';filterType='all'}renderRecords()}
 function openRecordsFromMap(){
+ closeDrawer();
  showAllRecords=true;filterType='all';$('searchRecords').value='';
  renderRecords();
- $('recordsPanel').scrollIntoView({behavior:'smooth',block:'start'});
+ if(window.innerWidth<=850){
+  navigationHistory=navigationHistory.slice(0,navigationIndex+1);
+  navigationHistory.push('all');navigationIndex=navigationHistory.length-1;
+  $('recordsPanel').classList.add('mobile-open');
+  updateNavigationButtons();
+ }else{
+  $('recordsPanel').scrollIntoView({behavior:'smooth',block:'start'});
+ }
 }
 function setFilter(t){filterType=t;showAllRecords=true;renderRecords()}
 function renderStats(){
