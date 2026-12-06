@@ -1,4 +1,3 @@
-
 name: Build AAKAIRI APK
 
 on:
@@ -40,6 +39,29 @@ jobs:
 
       - name: Sync Android
         run: npx cap sync android
+
+      - name: Add Android location permissions
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/src/main/AndroidManifest.xml")
+          s = p.read_text()
+          marker = '<manifest xmlns:android="http://schemas.android.com/apk/res/android"'
+          if marker not in s:
+              raise SystemExit("AndroidManifest.xml manifest tag not found")
+          permissions = [
+              '    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />',
+              '    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />',
+          ]
+          for permission in permissions:
+              if permission not in s:
+                  s = s.replace(marker, marker, 1)
+                  end = s.find('>', s.find(marker)) + 1
+                  s = s[:end] + '\n' + permission + s[end:]
+                  marker = '<manifest xmlns:android="http://schemas.android.com/apk/res/android"'
+          p.write_text(s)
+          print("Added location permissions to AndroidManifest.xml")
+          PY
 
       - name: Build APK
         working-directory: android
