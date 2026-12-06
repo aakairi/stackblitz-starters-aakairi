@@ -1011,22 +1011,28 @@ function closeLightbox(){$('lightbox').classList.remove('show');$('lightboxImage
 
 /* EXPORT EXCEL DES INTERVENTIONS */
 async function exportExcel(){
- const headers=['N°','Numéro de contrat','Numéro de compteur','Index','Type de compteur','Type d’intervention','Téléphone','Adresse','Observations','Latitude','Longitude','Nombre de photos','Liens des photos','Date'];
+ const headers=['N°','Numéro de contrat','Numéro de compteur','Index','Type de compteur','Type d’intervention','Téléphone','Adresse','Observations','Localisation (Google Maps)','Nombre de photos','Liens des photos','Date'];
  try{
   setStatus('Préparation du fichier Excel...');
-  const rows=records.map((r,i)=>[
-   i+1,r.contract||'',r.meter||'',r.index||'',
-   r.type==='water'?'Eau':r.type==='electric'?'Électricité':(r.type||''),
-   r.operation||'Pose',r.phone||'',r.address||'',r.notes||'',
-   r.lat??'',r.lng??'',(r.photos||[]).length,
-   (r.photos||[]).map(p=>p.url||'').filter(Boolean).join(' | '),
-   r.date?new Date(r.date).toLocaleString('fr-FR'):''
-  ]);
+  const rows=records.map((r,i)=>{
+   const mapUrl=(r.lat!=null&&r.lng!=null)?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(r.lat+','+r.lng):'';
+   return [
+    i+1,r.contract||'',r.meter||'',r.index||'',
+    r.type==='water'?'Eau':r.type==='electric'?'Électricité':(r.type||''),
+    r.operation||'Pose',r.phone||'',r.address||'',r.notes||'',
+    mapUrl,(r.photos||[]).length,
+    (r.photos||[]).map(p=>p.url||'').filter(Boolean).join(' | '),
+    r.date?new Date(r.date).toLocaleString('fr-FR'):''
+   ];
+  });
   const XLSX=window.AAKAIRI_XLSX||window.XLSX;
   if(XLSX){
    const ws=XLSX.utils.aoa_to_sheet([headers,...rows]);
-   ws['!cols']=[{wch:6},{wch:22},{wch:22},{wch:14},{wch:18},{wch:20},{wch:16},{wch:30},{wch:35},{wch:13},{wch:13},{wch:14},{wch:55},{wch:22}];
-   if(rows.length)ws['!autofilter']={ref:'A1:N'+(rows.length+1)};
+   rows.forEach((row,i)=>{
+    if(row[9])ws['J'+(i+2)]={t:'s',v:'Ouvrir dans Google Maps',l:{Target:row[9],Tooltip:'Afficher le lieu de l’intervention sur Google Maps'}};
+   });
+   ws['!cols']=[{wch:6},{wch:22},{wch:22},{wch:14},{wch:18},{wch:20},{wch:16},{wch:30},{wch:35},{wch:28},{wch:14},{wch:55},{wch:22}];
+   if(rows.length)ws['!autofilter']={ref:'A1:M'+(rows.length+1)};
    const wb=XLSX.utils.book_new();
    XLSX.utils.book_append_sheet(wb,ws,'Interventions');
    const bytes=XLSX.write(wb,{bookType:'xlsx',type:'array'});
