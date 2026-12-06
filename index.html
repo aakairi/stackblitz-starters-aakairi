@@ -493,7 +493,9 @@ function renderMarkers(){
   const lat=Number(r.lat),lng=Number(r.lng);
   if(r.lat===null||r.lat===undefined||r.lng===null||r.lng===undefined||!Number.isFinite(lat)||!Number.isFinite(lng))return;
   const marker=L.marker([lat,lng],{icon:markerIcon(r.color,r.type),riseOnHover:true,keyboard:true,title:(r.meter||r.contract||'Intervention AAKAIRI')});
-  marker.bindPopup(`<div style="min-width:165px;line-height:1.7"><b>${r.type==='water'?'💧 Eau':'⚡ Électricité'}</b><br>Intervention : ${safe(r.operation)}<br>Numéro : ${safe(r.meter)}<br>Contrat : ${safe(r.contract)}<br>Adresse : ${safe(r.address)}<br><button type="button" onclick="editRecord('${safe(r.id)}')">Modifier</button></div>`);
+  const photoItems=(r.photos||[]).filter(p=>p&&(p.url||p.data)).map((p,i)=>{const src=safe(p.url||p.data);return `<img src="${src}" alt="Photo ${i+1} du compteur" onclick="openLightbox(this.src)" style="width:76px;height:76px;object-fit:cover;border-radius:8px;border:1px solid #dce3eb;cursor:zoom-in">`}).join('');
+  const photoBlock=photoItems?`<div style="margin:9px 0 7px"><b>Photos du compteur (${(r.photos||[]).length})</b><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:5px">${photoItems}</div><small style="color:#718096">Appuyez sur une photo pour l’agrandir</small></div>`:'<div style="margin:7px 0;color:#718096;font-size:12px">Aucune photo enregistrée</div>';
+  marker.bindPopup(`<div style="width:245px;max-width:70vw;line-height:1.65;white-space:normal"><b>${r.type==='water'?'💧 Eau':'⚡ Électricité'}</b><br>Intervention : ${safe(r.operation)}<br><b>Numéro compteur : ${safe(r.meter||'-')}</b><br>Contrat : ${safe(r.contract||'-')}<br>Adresse : ${safe(r.address||'-')}<br>Téléphone : ${safe(r.phone||'-')}<br>Observations : ${safe(r.notes||'-')}${photoBlock}<button type="button" onclick="editRecord('${safe(r.id)}')">Modifier</button></div>`,{maxWidth:280});
   marker.addTo(markers);markerById[r.id]=marker;
  });
 }
