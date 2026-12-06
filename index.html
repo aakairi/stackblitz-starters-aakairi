@@ -287,8 +287,9 @@ header{background:linear-gradient(112deg,#07336d 0%,#0759ad 58%,#0878df 100%);pa
      </div>
     </div>
     <div class="field"><label>Type d'intervention</label><select id="operation"><option value="Déposer">Déposer</option><option value="Coupure">Coupure</option><option value="Changer">Changer</option><option value="Pose" selected>Pose</option></select></div>
-    <div class="field"><label>Numéro du compteur</label><input id="meter" placeholder="Numéro du compteur"></div>
     <div class="field"><label>Numéro du contrat</label><input id="contract" placeholder="Numéro du contrat"></div>
+    <div class="field"><label>Numéro du compteur</label><input id="meter" placeholder="Numéro du compteur"></div>
+    <div class="field"><label>Index</label><input id="meterIndex" type="text" inputmode="decimal" placeholder="Index du compteur"></div>
     <div class="field"><label>Téléphone</label><input id="phone" type="tel" placeholder="Facultatif"></div>
     <div class="field"><label>Adresse</label><input id="address" placeholder="Quartier ou rue"></div>
     <div class="field"><label>Observations</label><textarea id="notes" placeholder="Informations complémentaires"></textarea></div>
@@ -819,11 +820,22 @@ async function hydratePhotos(paths){
 }
 
 /* BASE DE DONNÉES */
+function decodeStoredNotes(value){
+ const raw=String(value||''),match=raw.match(/(?:\r?\n)?\[\[AAKAIRI_INDEX:([^\]]*)\]\]\s*$/);
+ if(!match)return {notes:raw,index:''};
+ let index='';try{index=decodeURIComponent(match[1])}catch(e){index=match[1]}
+ return {notes:raw.slice(0,match.index).trimEnd(),index};
+}
+function encodeStoredNotes(notes,index){
+ const clean=String(notes||'').replace(/(?:\r?\n)?\[\[AAKAIRI_INDEX:[^\]]*\]\]\s*$/,'').trimEnd();
+ return String(index??'').trim()?clean+'\n[[AAKAIRI_INDEX:'+encodeURIComponent(String(index).trim())+']]':clean;
+}
 function fromRow(row){
- return {id:row.id,type:row.meter_type,meter:row.meter_number||'',contract:row.contract_number||'',phone:row.phone||'',address:row.address||'',notes:row.notes||'',lat:row.latitude,lng:row.longitude,photos:row.photos||[],date:row.created_at,operation:row.operation||'Pose',color:row.marker_color||'#168bd0'};
+ const stored=decodeStoredNotes(row.notes);
+ return {id:row.id,type:row.meter_type,meter:row.meter_number||'',contract:row.contract_number||'',index:stored.index,phone:row.phone||'',address:row.address||'',notes:stored.notes,lat:row.latitude,lng:row.longitude,photos:row.photos||[],date:row.created_at,operation:row.operation||'Pose',color:row.marker_color||'#168bd0'};
 }
 function toRow(r,paths){
- return {id:r.id,user_id:sessionUser.id,meter_type:r.type,meter_number:r.meter||'',contract_number:r.contract||'',phone:r.phone||'',address:r.address||'',notes:r.notes||'',latitude:r.lat,longitude:r.lng,photos:paths,operation:r.operation||'Pose',marker_color:r.color||'#168bd0',updated_at:new Date().toISOString()};
+ return {id:r.id,user_id:sessionUser.id,meter_type:r.type,meter_number:r.meter||'',contract_number:r.contract||'',phone:r.phone||'',address:r.address||'',notes:encodeStoredNotes(r.notes,r.index),latitude:r.lat,longitude:r.lng,photos:paths,operation:r.operation||'Pose',marker_color:r.color||'#168bd0',updated_at:new Date().toISOString()};
 }
 async function loadCloud(){
  const {data,error}=await db.from('meters').select('*').eq('user_id',sessionUser.id).order('created_at',{ascending:false});
@@ -844,7 +856,7 @@ function chooseType(type){
 }
 function resetForm(){
  selectionMode=false;if(map)map.getContainer().style.cursor='';if($('pickMapButton')){$('pickMapButton').textContent='Choisir sur la carte';$('pickMapButton').disabled=false;}
- closeMobilePanels();editingId=null;currentPhotos=[];['meter','contract','phone','address','notes'].forEach(id=>$(id).value='');
+ closeMobilePanels();editingId=null;currentPhotos=[];['meter','contract','meterIndex','phone','address','notes'].forEach(id=>$(id).value='');
  $('operation').value='Pose';$('photoInput').value='';$('creationDate').value='Automatique à l’enregistrement';$('formTitle').textContent='Ajouter un compteur';
  $('saveButton').textContent='Enregistrer';$('cancelButton').style.display='none';
  $('photoStatus').textContent='Appuyez sur une photo pour l’agrandir.';$('photoProgress').style.width='0%';
@@ -854,7 +866,7 @@ function editRecord(id){
  const r=records.find(x=>x.id===id);if(!r)return;
  editingId=id;selectedType=r.type||'water';
  $('waterBtn').classList.toggle('active',selectedType==='water');$('electricBtn').classList.toggle('active',selectedType==='electric');
- $('meter').value=r.meter||'';$('contract').value=r.contract||'';$('phone').value=r.phone||'';
+ $('meter').value=r.meter||'';$('contract').value=r.contract||'';$('meterIndex').value=r.index||'';$('phone').value=r.phone||'';
  $('address').value=r.address||'';$('notes').value=r.notes||'';$('operation').value=r.operation||'Pose';
  $('markerColor').value=r.color||'#168bd0';$('creationDate').value=r.date?new Date(r.date).toLocaleString('fr-FR'):'Date inconnue';currentPhotos=(r.photos||[]).map(p=>({...p}));renderPhotos();
  if(r.lat!=null&&r.lng!=null){
@@ -881,7 +893,7 @@ async function saveRecord(){
  const id=editingId||newId(),old=records.find(r=>r.id===id);
  const oldPaths=(old?.photos||[]).map(p=>p.path).filter(Boolean),uploaded=[];
  let rowSaved=false;
- const r={id,type:selectedType,meter,contract,phone:$('phone').value.trim(),address:$('address').value.trim(),notes:$('notes').value.trim(),lat:currentLat,lng:currentLng,operation:$('operation').value,color:$('markerColor').value,date:old?.date||new Date().toISOString()};
+ const r={id,type:selectedType,meter,contract,index:$('meterIndex').value.trim(),phone:$('phone').value.trim(),address:$('address').value.trim(),notes:$('notes').value.trim(),lat:currentLat,lng:currentLng,operation:$('operation').value,color:$('markerColor').value,date:old?.date||new Date().toISOString()};
  try{
   setStatus('Enregistrement du compteur...');
   const retained=currentPhotos.filter(p=>p.path).map(p=>p.path);
@@ -963,7 +975,7 @@ function renderRecords(){
  if(!q&&!showAllRecords){box.innerHTML='<div class="empty">La liste est masquée. Recherchez un compteur ou cliquez sur « Afficher tous les compteurs ».</div>';return}
  const list=records.filter(r=>{
   const typeOK=filterType==='all'||r.type===filterType;
-  const text=[r.meter,r.contract,r.phone,r.address,r.notes,r.operation].join(' ').toLowerCase();
+  const text=[r.meter,r.contract,r.index,r.phone,r.address,r.notes,r.operation].join(' ').toLowerCase();
   return typeOK&&text.includes(q);
  });
  if(!list.length){box.innerHTML='<div class="empty">Aucun compteur correspondant.</div>';return}
@@ -971,7 +983,7 @@ function renderRecords(){
   const div=document.createElement('div');div.className='record';
   div.innerHTML=`<div class="record-title">${r.type==='water'?'💧':'⚡'} ${safe(r.meter||'Sans numéro')}</div>
    <span class="tag">${r.type==='water'?'Eau':'Électricité'}</span><span class="tag operation">${safe(r.operation||'Pose')}</span>
-   <div class="record-info clickable">Contrat : ${safe(r.contract||'-')}<br>Téléphone : ${safe(r.phone||'-')}<br>Adresse : ${safe(r.address||'-')}<br>Photos : ${(r.photos||[]).length}<br><span style="color:#2478d4;font-weight:bold">Afficher la position sur la carte</span></div>
+   <div class="record-info clickable">Contrat : ${safe(r.contract||'-')}<br>Index : ${safe(r.index||'-')}<br>Téléphone : ${safe(r.phone||'-')}<br>Adresse : ${safe(r.address||'-')}<br>Photos : ${(r.photos||[]).length}<br><span style="color:#2478d4;font-weight:bold">Afficher la position sur la carte</span></div>
    <div class="record-actions"><button class="btn" data-edit>Modifier</button><button class="btn" data-locate>Carte</button><button class="btn primary" data-google>Google Maps</button><button class="btn danger" data-delete>Supprimer</button></div>`;
   div.querySelector('.record-info').onclick=()=>goToRecord(r.id);
   div.querySelector('[data-edit]').onclick=()=>editRecord(r.id);
@@ -999,31 +1011,35 @@ function closeLightbox(){$('lightbox').classList.remove('show');$('lightboxImage
 
 /* EXPORT EXCEL DES INTERVENTIONS */
 async function exportExcel(){
+ const headers=['N°','Numéro de contrat','Numéro de compteur','Index','Type de compteur','Type d’intervention','Téléphone','Adresse','Observations','Latitude','Longitude','Nombre de photos','Liens des photos','Date'];
+ const rows=records.map((r,i)=>({
+  'N°':i+1,'Numéro de contrat':r.contract||'','Numéro de compteur':r.meter||'','Index':r.index||'',
+  'Type de compteur':r.type==='water'?'Eau':r.type==='electric'?'Électricité':(r.type||''),
+  'Type d’intervention':r.operation||'Pose','Téléphone':r.phone||'','Adresse':r.address||'','Observations':r.notes||'',
+  'Latitude':r.lat??'','Longitude':r.lng??'','Nombre de photos':(r.photos||[]).length,
+  'Liens des photos':(r.photos||[]).map(p=>p.url||'').filter(Boolean).join(' | '),
+  'Date':r.date?new Date(r.date).toLocaleString('fr-FR'):''
+ }));
  try{
-  if(!window.XLSX){alert('La bibliothèque Excel n’est pas chargée. Vérifiez la connexion Internet puis réessayez.');return}
   setStatus('Préparation du fichier Excel...');
-  const rows=records.map((r,i)=>({
-   'N°':i+1,
-   'Type de compteur':r.type==='water'?'Eau':r.type==='electric'?'Électricité':(r.type||''),
-   'Numéro de compteur':r.meter||'',
-   'Numéro de contrat':r.contract||'',
-   'Téléphone':r.phone||'',
-   'Adresse':r.address||'',
-   'Type d’intervention':r.operation||'Pose',
-   'Observations':r.notes||'',
-   'Latitude':r.lat??'',
-   'Longitude':r.lng??'',
-   'Nombre de photos':(r.photos||[]).length,
-   'Liens des photos':(r.photos||[]).map(p=>p.url||'').filter(Boolean).join(' | '),
-   'Date':r.date?new Date(r.date).toLocaleString('fr-FR'):''
-  }));
-  const ws=XLSX.utils.json_to_sheet(rows);
-  ws['!cols']=[{wch:6},{wch:18},{wch:20},{wch:20},{wch:16},{wch:30},{wch:20},{wch:35},{wch:13},{wch:13},{wch:14},{wch:55},{wch:22}];
-  ws['!autofilter']={ref:ws['!ref']||'A1:M1'};
-  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Interventions');
-  XLSX.writeFile(wb,'AAKAIRI-Interventions.xlsx');
-  setStatus('Fichier Excel téléchargé');
+  if(window.XLSX){
+   const ws=XLSX.utils.json_to_sheet(rows,{header:headers});
+   ws['!cols']=[{wch:6},{wch:22},{wch:22},{wch:14},{wch:18},{wch:20},{wch:16},{wch:30},{wch:35},{wch:13},{wch:13},{wch:14},{wch:55},{wch:22}];
+   ws['!autofilter']={ref:ws['!ref']||'A1:N1'};
+   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Interventions');
+   const bytes=XLSX.write(wb,{bookType:'xlsx',type:'array'});
+   downloadExportFile(new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'AAKAIRI-Interventions.xlsx');
+   setStatus('Fichier Excel téléchargé');return;
+  }
+  const csv=[headers.join(';'),...rows.map(row=>headers.map(h=>'"'+String(row[h]??'').replace(/"/g,'""')+'"').join(';'))].join('\r\n');
+  downloadExportFile(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}),'AAKAIRI-Interventions.csv');
+  setStatus('Fichier compatible Excel téléchargé (CSV)');
  }catch(e){console.error(e);alert('Échec de l’export Excel : '+errorText(e));setStatus('Erreur export Excel')}
+}
+function downloadExportFile(blob,filename){
+ const url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download=filename;a.style.display='none';document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),60000);
 }
 
 /* EXPORT JSON AVEC PHOTOS */
@@ -1061,7 +1077,7 @@ async function importBackup(e){
   for(const item of incoming){
    const id=newId(),paths=[],uploaded=[];
    try{
-    const r={id,type:item.type==='electric'?'electric':'water',meter:item.meter||'',contract:item.contract||'',phone:item.phone||'',address:item.address||'',notes:item.notes||'',lat:item.lat??null,lng:item.lng??null,operation:item.operation||'Pose',color:item.color||'#168bd0'};
+    const r={id,type:item.type==='electric'?'electric':'water',meter:item.meter||'',contract:item.contract||'',index:item.index||'',phone:item.phone||'',address:item.address||'',notes:item.notes||'',lat:item.lat??null,lng:item.lng??null,operation:item.operation||'Pose',color:item.color||'#168bd0'};
     const {error:firstError}=await db.from('meters').insert(toRow(r,[]));if(firstError)throw firstError;
     const photoList=(item.photos||[]).slice(0,10);
     for(let i=0;i<photoList.length;i++){
@@ -1135,7 +1151,7 @@ async function importKMZ(e){
     if(duplicate){duplicates++;continue}
     const metadataText=Object.entries(metadata).map(([key,value])=>key+' : '+value).join('\n');
     const notes=[description,metadataText].filter(Boolean).join('\n\n');
-    const r={id:newId(),type:meterType,meter,contract,phone,address,notes,lat,lng,photos:[],operation,color:meterType==='water'?'#168bd0':'#e5a329',date:new Date().toISOString()};
+    const r={id:newId(),type:meterType,meter,contract,index:'',phone,address,notes,lat,lng,photos:[],operation,color:meterType==='water'?'#168bd0':'#e5a329',date:new Date().toISOString()};
     const {error}=await db.from('meters').insert(toRow(r,[]));if(error)throw error;
     records.unshift(r);imported++;
    }catch(err){failed++;console.error('Erreur Placemark '+(index+1),err)}
