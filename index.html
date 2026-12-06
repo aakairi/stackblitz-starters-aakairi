@@ -145,6 +145,53 @@ footer{text-align:center;color:#718096;font-size:11px;padding:15px}
 }
 @keyframes sheetUp{from{transform:translateY(30px);opacity:.7}to{transform:translateY(0);opacity:1}}
 
+/* ===== AAKAIRI PREMIUM DASHBOARD ===== */
+:root{--navy:#073b78;--blue:#0878df;--green:#0aa65b;--gold:#f4b400;--bg:#edf3fb;--border:#d9e4f2;--text:#142b49}
+body{background:var(--bg);color:var(--text)}
+header{background:linear-gradient(112deg,#07336d 0%,#0759ad 58%,#0878df 100%);padding:14px 24px;min-height:76px;box-shadow:0 5px 20px #073b7822}
+.brand{font-size:24px;letter-spacing:.2px}.brand small{font-size:12px;color:#d7eaff}
+.status{background:#ffffff20;border:1px solid #ffffff2a}
+.container{max-width:1720px;padding:18px 22px}
+.stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:15px}
+.stat{position:relative;text-align:left;padding:17px 20px;border:1px solid #dce7f5;border-radius:16px;box-shadow:0 4px 14px #153b6710;overflow:hidden}
+.stat:after{content:"";position:absolute;left:0;bottom:0;width:100%;height:4px;background:linear-gradient(90deg,#0878df,#48b5ef)}
+.stat:nth-child(2):after{background:linear-gradient(90deg,#00a8e8,#61d3f2)}.stat:nth-child(3):after{background:linear-gradient(90deg,#f3ad00,#ffd34e)}
+.stat strong{font-size:27px;color:#0b3568;margin:3px 0}.stat span{font-size:12px;font-weight:700;color:#6d8099}
+@media(min-width:851px){
+ .layout{display:grid;grid-template-columns:minmax(260px,.82fr) minmax(390px,1.55fr) minmax(300px,.95fr);gap:14px;align-items:stretch}
+ .layout main,.layout aside{display:contents}
+ .panel{margin:0 0 14px;padding:16px;border:1px solid #dce6f2;border-radius:16px;box-shadow:0 5px 18px #173c6810}
+ #recordsPanel{grid-column:1;grid-row:1;max-height:calc(100vh - 185px);overflow:auto}
+ #mapPanel{grid-column:2;grid-row:1;min-width:0;position:relative}
+ #formPanel{grid-column:3;grid-row:1;max-height:calc(100vh - 185px);overflow:auto}
+ #backupPanel{grid-column:1/-1;grid-row:2}
+ #map{height:clamp(560px,calc(100vh - 285px),790px);border-radius:13px;border:1px solid #d6e2f0}
+ #recordsPanel h3,#mapPanel h3,#formPanel h3,#backupPanel h3{font-size:17px;color:#0b3974;margin-bottom:15px}
+ #recordsPanel h3,#formPanel h3{padding-bottom:12px;border-bottom:1px solid #e7eef7}
+ #recordsPanel .record{border:1px solid #e2eaf4;border-radius:12px;padding:12px;background:#fbfdff;transition:box-shadow .18s,border-color .18s}
+ #recordsPanel .record:hover{border-color:#8bbdf0;box-shadow:0 4px 14px #0b64b51a}
+ #formPanel .field{margin-bottom:12px}
+ #formPanel .field input,#formPanel .field textarea,#formPanel .field select{border-color:#d4dfed;border-radius:10px;padding:11px}
+ #formPanel .field input:focus,#formPanel .field textarea:focus,#formPanel .field select:focus,.search:focus{border-color:#2788e5;box-shadow:0 0 0 3px #2788e51a}
+ #formPanel .btn.success{background:linear-gradient(100deg,#079b50,#10b967);color:white}
+ #formPanel .actions .btn{flex:1}
+ #mapPanel .map-tools{gap:7px}#mapPanel .map-tools .btn{background:#f4f8fd;border:1px solid #e1eaf5}
+ #mapPanel .map-add-fab{bottom:24px}
+ #recordsPanel .search{border-radius:10px}
+}
+.btn{transition:transform .15s,box-shadow .15s,background .15s}.btn:active{transform:translateY(1px)}
+#photoPreview .photo img{height:108px;border-radius:10px}#photoPreview .photo button{box-shadow:0 2px 7px #0003}
+#lightbox{backdrop-filter:blur(5px)}#lightbox img{box-shadow:0 12px 45px #0007}#lightboxClose{box-shadow:0 3px 14px #0004;z-index:2}
+@media(max-width:850px){
+ body{background:#eef4fb}header{background:linear-gradient(110deg,#07336d,#0878df);box-shadow:0 4px 16px #073b7830}
+ .brand{font-size:18px;letter-spacing:.2px}.menu-trigger{background:#ffffff20;border:1px solid #ffffff30}
+ #mapPanel h3{color:#0b3974;border:1px solid #e1eaf5}
+ #mapPanel .map-tools .btn{border:1px solid #dce7f3;border-radius:12px;color:#16436f}
+ .map-add-fab{background:linear-gradient(100deg,#0878df,#1597ef);box-shadow:0 6px 18px #0878df55}
+ #formPanel.mobile-open,#recordsPanel.mobile-open,#backupPanel.mobile-open{border:1px solid #dce7f3;box-shadow:0 -10px 36px #092b5140}
+ .panel h3{color:#0b3974}
+ .field input:focus,.field textarea:focus,.field select:focus,.search:focus{border-color:#2788e5;box-shadow:0 0 0 3px #2788e51a}
+}
 </style>
 </head>
 
@@ -220,7 +267,7 @@ footer{text-align:center;color:#718096;font-size:11px;padding:15px}
      <div class="color-row"><input type="color" id="markerColor" value="#168bd0" oninput="updateDraftColor()"><span class="coords">Couleur personnalisée du compteur</span></div>
     </div>
     <div class="field">
-     <label>Photos du compteur (3 maximum)</label>
+     <label>Photos du compteur (10 maximum)</label>
      <input id="photoInput" type="file" accept="image/*" capture="environment" multiple onchange="addPhotos(event)">
      <div id="photoPreview"></div>
      <div class="coords" id="photoStatus">Appuyez sur une photo pour l'agrandir.</div>
@@ -620,8 +667,8 @@ function compressImage(file){
  });
 }
 async function addPhotos(e){
- const files=Array.from(e.target.files||[]),remaining=3-currentPhotos.length;
- if(remaining<=0){alert('Maximum 3 photos par compteur.');e.target.value='';return}
+ const files=Array.from(e.target.files||[]),remaining=10-currentPhotos.length;
+ if(remaining<=0){alert('Maximum 10 photos par compteur.');e.target.value='';return}
  if(files.length>remaining)alert('Seules les '+remaining+' première(s) photo(s) seront ajoutées.');
  const chosen=files.slice(0,remaining);e.target.disabled=true;let added=0;
  for(let i=0;i<chosen.length;i++){
@@ -882,7 +929,7 @@ async function importBackup(e){
    try{
     const r={id,type:item.type==='electric'?'electric':'water',meter:item.meter||'',contract:item.contract||'',phone:item.phone||'',address:item.address||'',notes:item.notes||'',lat:item.lat??null,lng:item.lng??null,operation:item.operation||'Pose',color:item.color||'#168bd0'};
     const {error:firstError}=await db.from('meters').insert(toRow(r,[]));if(firstError)throw firstError;
-    const photoList=(item.photos||[]).slice(0,3);
+    const photoList=(item.photos||[]).slice(0,10);
     for(let i=0;i<photoList.length;i++){
      const p=photoList[i],data=typeof p==='string'&&p.startsWith('data:image/')?p:p?.data;
      if(data){const path=await uploadPhoto(id,data,i+1,photoList.length);paths.push(path);uploaded.push(path)}
