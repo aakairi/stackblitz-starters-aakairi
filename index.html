@@ -203,10 +203,16 @@ header{background:linear-gradient(112deg,#07336d 0%,#0759ad 58%,#0878df 100%);pa
 /* Ajustements demandes : controles compacts et panneau de liste retractable */
 .records-heading,.form-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .records-close,.form-close{display:none;border:0;background:#eaf1f8;color:#17436e;border-radius:10px;width:34px;height:34px;font-size:18px;flex:0 0 34px;align-items:center;justify-content:center}
+.backup-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.backup-close{display:none;border:0;background:#eaf1f8;color:#17436e;border-radius:8px;width:28px;height:28px;font-size:15px;flex:0 0 28px;align-items:center;justify-content:center}
 .form-heading span{min-width:0}
 @media(max-width:850px){
  #recordsPanel.mobile-open,#formPanel.mobile-open{left:auto;right:0;top:58px;bottom:0;width:min(90vw,420px);max-width:420px;max-height:none;height:auto;overflow-y:auto;border-radius:18px 0 0 18px;padding:18px 14px calc(24px + env(safe-area-inset-bottom));}
  #recordsPanel.mobile-open .records-close,#formPanel.mobile-open .form-close{display:inline-flex}
+ #backupPanel.mobile-open{left:auto;right:0;top:58px;bottom:0;width:min(78vw,340px);max-width:340px;max-height:none;height:auto;overflow-y:auto;border-radius:18px 0 0 18px;padding:16px 12px calc(22px + env(safe-area-inset-bottom));}
+ #backupPanel.mobile-open .backup-close{display:inline-flex}
+ #backupPanel .actions{display:flex;flex-direction:column;gap:8px}
+ #backupPanel .actions .btn{width:100%;white-space:normal;font-size:12px;padding:10px 9px}
  #recordsPanel:before{display:none}
  #appDrawer{width:min(70vw,260px);padding:12px}
  .drawer-section{margin-top:15px}
@@ -345,8 +351,9 @@ header{background:linear-gradient(112deg,#07336d 0%,#0759ad 58%,#0878df 100%);pa
   </section>
 
   <section class="panel" id="backupPanel">
-   <h3>Sauvegarde et importation des données</h3>
+   <h3 class="backup-heading"><span>Sauvegarde et importation des données</span><button type="button" class="backup-close" onclick="closeBackupPanel()" aria-label="Retour à la carte">✕</button></h3>
    <div class="actions">
+    <button type="button" class="btn success" onclick="exportExcel()">Télécharger Excel (.xlsx)</button>
     <button type="button" class="btn" onclick="exportBackup()">Exporter JSON</button>
     <button type="button" class="btn" onclick="$('importInput').click()">Importer JSON</button>
     <button type="button" class="btn primary" onclick="$('kmzInput').click()">Importer KMZ / KML</button>
@@ -371,6 +378,7 @@ header{background:linear-gradient(112deg,#07336d 0%,#0759ad 58%,#0878df 100%);pa
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <!-- Vite entry removed: this app runs from the inline script below. -->
 
 <script>
@@ -471,6 +479,7 @@ function updateNavigationButtons(){
  if(f)f.disabled=navigationIndex>=navigationHistory.length-1;
 }
 function closeMobilePanels(){['formPanel','recordsPanel','backupPanel'].forEach(id=>$(id).classList.remove('mobile-open'))}
+function closeBackupPanel(){ $('backupPanel').classList.remove('mobile-open');if(map)setTimeout(()=>map.invalidateSize(true),180); }
 function openFormPanel(){if(window.innerWidth<=850)$('formPanel').classList.add('mobile-open');setTimeout(()=>map.invalidateSize(true),180)}
 function startMapPick(){
  selectionMode=true;closeMobilePanels();closeDrawer();
@@ -987,6 +996,35 @@ function openGoogleDestination(r){
 /* AGRANDIR LES PHOTOS */
 function openLightbox(src){if(!src)return;$('lightboxImage').src=src;$('lightbox').classList.add('show')}
 function closeLightbox(){$('lightbox').classList.remove('show');$('lightboxImage').src=''}
+
+/* EXPORT EXCEL DES INTERVENTIONS */
+async function exportExcel(){
+ try{
+  if(!window.XLSX){alert('La bibliothèque Excel n’est pas chargée. Vérifiez la connexion Internet puis réessayez.');return}
+  setStatus('Préparation du fichier Excel...');
+  const rows=records.map((r,i)=>({
+   'N°':i+1,
+   'Type de compteur':r.type==='water'?'Eau':r.type==='electric'?'Électricité':(r.type||''),
+   'Numéro de compteur':r.meter||'',
+   'Numéro de contrat':r.contract||'',
+   'Téléphone':r.phone||'',
+   'Adresse':r.address||'',
+   'Type d’intervention':r.operation||'Pose',
+   'Observations':r.notes||'',
+   'Latitude':r.lat??'',
+   'Longitude':r.lng??'',
+   'Nombre de photos':(r.photos||[]).length,
+   'Liens des photos':(r.photos||[]).map(p=>p.url||'').filter(Boolean).join(' | '),
+   'Date':r.date?new Date(r.date).toLocaleString('fr-FR'):''
+  }));
+  const ws=XLSX.utils.json_to_sheet(rows);
+  ws['!cols']=[{wch:6},{wch:18},{wch:20},{wch:20},{wch:16},{wch:30},{wch:20},{wch:35},{wch:13},{wch:13},{wch:14},{wch:55},{wch:22}];
+  ws['!autofilter']={ref:ws['!ref']||'A1:M1'};
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Interventions');
+  XLSX.writeFile(wb,'AAKAIRI-Interventions.xlsx');
+  setStatus('Fichier Excel téléchargé');
+ }catch(e){console.error(e);alert('Échec de l’export Excel : '+errorText(e));setStatus('Erreur export Excel')}
+}
 
 /* EXPORT JSON AVEC PHOTOS */
 async function blobToDataURL(blob){
