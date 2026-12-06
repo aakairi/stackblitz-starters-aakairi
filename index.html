@@ -75,12 +75,9 @@ footer{text-align:center;color:#718096;font-size:11px;padding:15px}
 .leaflet-marker-icon{overflow:visible}
 .map-add-fab{position:absolute;z-index:700;right:14px;bottom:72px;display:flex;align-items:center;gap:8px;border:0;border-radius:16px;padding:12px 16px;background:#1479d2;color:white;font-weight:700;font-size:13px;box-shadow:0 5px 18px #064d8b55}
 .map-add-fab .plus{font-size:38px;line-height:1;font-weight:400}
-.map-add-fab{width:64px;height:64px;justify-content:center;padding:0;border-radius:20px;font-size:38px}
-.map-search-icon{width:42px;height:42px;flex:0 0 42px;padding:0;font-size:28px;line-height:1;border-radius:13px}
-.map-history{position:absolute;z-index:700;right:14px;top:112px;display:flex;gap:6px}
-.map-history button{width:38px;height:38px;border:0;border-radius:12px;background:#fff;color:#19344f;font-size:21px;box-shadow:0 2px 10px #0002}
-.map-history button:disabled{opacity:.4}
-@media(max-width:850px){.map-add-fab{bottom:76px;width:68px;height:68px}.map-history{top:112px}}
+.map-add-fab{width:48px;height:48px;justify-content:center;padding:0;border-radius:14px;font-size:27px}
+.map-add-fab .plus{font-size:27px}
+@media(max-width:850px){.map-add-fab{bottom:76px;width:46px;height:46px;border-radius:14px}}
 #lightbox{display:none;position:fixed;inset:0;background:#000e;z-index:9999;align-items:center;justify-content:center;padding:15px}
 #lightbox.show{display:flex}
 #lightbox img{max-width:100%;max-height:85vh;object-fit:contain;border-radius:9px}
@@ -101,13 +98,13 @@ footer{text-align:center;color:#718096;font-size:11px;padding:15px}
 :root{--navy:#10243a;--blue:#2386d8;--surface:#fff;--muted:#718096}
 .menu-trigger{display:none}
 #drawerBackdrop{display:none;position:fixed;inset:0;background:#07152580;z-index:12000}
-#appDrawer{position:fixed;z-index:12001;top:0;bottom:0;left:0;width:min(76vw,290px);background:#fff;box-shadow:12px 0 40px #0002;transform:translateX(-110%);transition:transform .25s ease;padding:16px;overflow:auto}
+#appDrawer{position:fixed;z-index:12001;top:0;bottom:0;left:0;width:min(70vw,260px);background:#fff;box-shadow:12px 0 40px #0002;transform:translateX(-110%);transition:transform .25s ease;padding:12px;overflow:auto}
 #appDrawer.open{transform:translateX(0)}
 #drawerBackdrop.show{display:block}
 .drawer-brand{font-size:20px;font-weight:800;color:#10243a;padding:8px 4px 18px;border-bottom:1px solid #e7edf3}
 .drawer-brand small{display:block;font-size:11px;font-weight:500;color:#718096;margin-top:4px}
 .drawer-section{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#8795a5;font-weight:800;margin:20px 5px 8px}
-.drawer-item{width:100%;display:flex;align-items:center;gap:12px;border:0;background:#fff;padding:13px 12px;border-radius:12px;text-align:left;color:#26394d;font-size:14px;margin:3px 0}
+.drawer-item{width:100%;display:flex;align-items:center;gap:10px;border:0;background:#fff;padding:11px 10px;border-radius:11px;text-align:left;color:#26394d;font-size:13px;margin:3px 0}
 .drawer-item:active,.drawer-item.active{background:#eaf4ff;color:#1268b3}
 .drawer-item .count{margin-left:auto;background:#edf2f7;border-radius:20px;padding:3px 8px;font-size:11px;color:#526579}
 .drawer-icon{width:28px;text-align:center;font-size:18px}
@@ -193,6 +190,18 @@ header{background:linear-gradient(112deg,#07336d 0%,#0759ad 58%,#0878df 100%);pa
  #formPanel.mobile-open,#recordsPanel.mobile-open,#backupPanel.mobile-open{border:1px solid #dce7f3;box-shadow:0 -10px 36px #092b5140}
  .panel h3{color:#0b3974}
  .field input:focus,.field textarea:focus,.field select:focus,.search:focus{border-color:#2788e5;box-shadow:0 0 0 3px #2788e51a}
+}
+
+/* Ajustements demandes : controles compacts et panneau de liste retractable */
+.records-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.records-close{display:none;border:0;background:#eaf1f8;color:#17436e;border-radius:10px;width:36px;height:36px;font-size:19px;flex:0 0 36px}
+@media(max-width:850px){
+ #recordsPanel.mobile-open{left:auto;right:0;top:58px;bottom:0;width:min(90vw,420px);max-height:none;height:auto;overflow-y:auto;border-radius:18px 0 0 18px;padding:18px 14px calc(24px + env(safe-area-inset-bottom));}
+ #recordsPanel.mobile-open .records-close{display:inline-flex;align-items:center;justify-content:center}
+ #recordsPanel:before{display:none}
+ #appDrawer{width:min(70vw,260px);padding:12px}
+ .drawer-section{margin-top:15px}
+ .drawer-add{padding:11px;font-size:13px}
 }
 </style>
 </head>
@@ -294,7 +303,7 @@ header{background:linear-gradient(112deg,#07336d 0%,#0759ad 58%,#0878df 100%);pa
 
   <main>
    <section class="panel" id="recordsPanel">
-    <h3>Liste des interventions</h3>
+    <h3 class="records-heading">Liste des interventions <button type="button" class="records-close" onclick="closeRecordsPanel()" aria-label="Retour à la carte">✕</button></h3>
     <input class="search" id="searchRecords" placeholder="Rechercher par numéro, contrat ou adresse..." oninput="showAllRecords=false;renderRecords()">
     <div class="actions" style="margin-top:9px"><button type="button" class="btn primary full" id="toggleRecordsButton" onclick="toggleAllRecords()">Afficher tous les compteurs</button></div>
     <div class="actions" style="margin-top:9px">
@@ -311,10 +320,9 @@ header{background:linear-gradient(112deg,#07336d 0%,#0759ad 58%,#0878df 100%);pa
    <div class="map-tools">
     <button type="button" class="btn" onclick="locateMe()">Ma position GPS</button>
     <button type="button" class="btn" onclick="openGoogleSearch()">Google Maps</button>
-    <button type="button" class="btn primary map-search-icon" id="mapRecordsButton" onclick="openRecordsFromMap()" aria-label="Rechercher une intervention" title="Rechercher une intervention">⌕</button>
+    <button type="button" class="btn primary" id="mapRecordsButton" onclick="openRecordsFromMap()">Liste des interventions</button>
    </div>
    <div class="field"><input class="search" id="mapSearch" placeholder="Rechercher un lieu dans Google Maps..." onkeydown="if(event.key==='Enter')openGoogleSearch()"></div>
-   <div class="map-history"><button id="navBack" type="button" onclick="navigateBack()" aria-label="Retour">‹</button><button id="navForward" type="button" onclick="navigateForward()" aria-label="Avancer">›</button></div>
    <button class="map-add-fab" type="button" onclick="drawerAction('add')" aria-label="Ajouter une intervention" title="Ajouter une intervention"><span class="plus">＋</span></button>
    <div id="map"></div>
    <p class="coords" id="mapMessage">Cliquez sur la carte pour choisir la position du compteur.</p>
@@ -847,6 +855,7 @@ async function deleteRecord(id){
 
 /* LISTE ET RECHERCHE */
 function toggleAllRecords(){showAllRecords=!showAllRecords;if(showAllRecords){$('searchRecords').value='';filterType='all'}renderRecords()}
+function closeRecordsPanel(){ $('recordsPanel').classList.remove('mobile-open'); }
 function openRecordsFromMap(){
  closeDrawer();
  showAllRecords=true;filterType='all';$('searchRecords').value='';
