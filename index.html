@@ -74,11 +74,13 @@ footer{text-align:center;color:#718096;font-size:11px;padding:15px}
 .leaflet-marker-icon:hover .map-pin-art{filter:brightness(1.08)}
 .leaflet-marker-icon{overflow:visible}
 .map-add-fab{position:absolute;z-index:700;right:14px;bottom:72px;display:flex;align-items:center;gap:8px;border:0;border-radius:16px;padding:12px 16px;background:#1479d2;color:white;font-weight:700;font-size:13px;box-shadow:0 5px 18px #064d8b55}
-.map-add-fab .plus{font-size:21px;line-height:15px}
+.map-add-fab .plus{font-size:38px;line-height:1;font-weight:400}
+.map-add-fab{width:64px;height:64px;justify-content:center;padding:0;border-radius:20px;font-size:38px}
+.map-search-icon{width:42px;height:42px;flex:0 0 42px;padding:0;font-size:28px;line-height:1;border-radius:13px}
 .map-history{position:absolute;z-index:700;right:14px;top:112px;display:flex;gap:6px}
 .map-history button{width:38px;height:38px;border:0;border-radius:12px;background:#fff;color:#19344f;font-size:21px;box-shadow:0 2px 10px #0002}
 .map-history button:disabled{opacity:.4}
-@media(max-width:850px){.map-add-fab{bottom:76px}.map-history{top:112px}}
+@media(max-width:850px){.map-add-fab{bottom:76px;width:68px;height:68px}.map-history{top:112px}}
 #lightbox{display:none;position:fixed;inset:0;background:#000e;z-index:9999;align-items:center;justify-content:center;padding:15px}
 #lightbox.show{display:flex}
 #lightbox img{max-width:100%;max-height:85vh;object-fit:contain;border-radius:9px}
@@ -225,6 +227,7 @@ header{background:linear-gradient(112deg,#07336d 0%,#0759ad 58%,#0878df 100%);pa
  <div class="drawer-section">Carte</div>
  <button class="drawer-item active" onclick="drawerAction('map')"><span class="drawer-icon">🗺️</span>Carte des marqueurs</button>
  <button class="drawer-add" onclick="drawerAction('add')">＋ Ajouter un marqueur</button>
+ <button class="drawer-item" onclick="openRecordsFromMap()"><span class="drawer-icon">🔍</span>Rechercher une intervention</button>
  <div class="drawer-section">Gestion des données</div>
  <button class="drawer-item" onclick="drawerAction('backup')"><span class="drawer-icon">💾</span>Sauvegarde et importation</button>
  <button class="drawer-item" onclick="setMapType('sat');closeDrawer()"><span class="drawer-icon">🛰️</span>Carte satellite</button>
@@ -291,7 +294,7 @@ header{background:linear-gradient(112deg,#07336d 0%,#0759ad 58%,#0878df 100%);pa
 
   <main>
    <section class="panel" id="recordsPanel">
-    <h3>Liste des compteurs</h3>
+    <h3>Liste des interventions</h3>
     <input class="search" id="searchRecords" placeholder="Rechercher par numéro, contrat ou adresse..." oninput="showAllRecords=false;renderRecords()">
     <div class="actions" style="margin-top:9px"><button type="button" class="btn primary full" id="toggleRecordsButton" onclick="toggleAllRecords()">Afficher tous les compteurs</button></div>
     <div class="actions" style="margin-top:9px">
@@ -307,14 +310,12 @@ header{background:linear-gradient(112deg,#07336d 0%,#0759ad 58%,#0878df 100%);pa
    <h3>Carte des interventions</h3>
    <div class="map-tools">
     <button type="button" class="btn" onclick="locateMe()">Ma position GPS</button>
-    <button type="button" class="btn" onclick="setMapType('sat')">Satellite</button>
-    <button type="button" class="btn" onclick="setMapType('street')">Plan des rues</button>
     <button type="button" class="btn" onclick="openGoogleSearch()">Google Maps</button>
-    <button type="button" class="btn primary" id="mapRecordsButton" onclick="openRecordsFromMap()">Liste des compteurs</button>
+    <button type="button" class="btn primary map-search-icon" id="mapRecordsButton" onclick="openRecordsFromMap()" aria-label="Rechercher une intervention" title="Rechercher une intervention">⌕</button>
    </div>
    <div class="field"><input class="search" id="mapSearch" placeholder="Rechercher un lieu dans Google Maps..." onkeydown="if(event.key==='Enter')openGoogleSearch()"></div>
    <div class="map-history"><button id="navBack" type="button" onclick="navigateBack()" aria-label="Retour">‹</button><button id="navForward" type="button" onclick="navigateForward()" aria-label="Avancer">›</button></div>
-   <button class="map-add-fab" type="button" onclick="drawerAction('add')"><span class="plus">＋</span> Ajouter intervention</button>
+   <button class="map-add-fab" type="button" onclick="drawerAction('add')" aria-label="Ajouter une intervention" title="Ajouter une intervention"><span class="plus">＋</span></button>
    <div id="map"></div>
    <p class="coords" id="mapMessage">Cliquez sur la carte pour choisir la position du compteur.</p>
   </section>
