@@ -788,7 +788,7 @@ async function saveRecord(){
   $('formPanel').classList.add('mobile-open');$('mapMessage').textContent='Sélectionnez l’emplacement de l’intervention sur la carte, puis revenez enregistrer.';
   return;
  }
- if(currentPhotos.length>3)return alert('Maximum 3 photos.');
+ if(currentPhotos.length>10)return alert('Maximum 10 photos.');
  busy=true;$('saveButton').disabled=true;$('photoInput').disabled=true;$('photoProgress').style.width='0%';
  const id=editingId||newId(),old=records.find(r=>r.id===id);
  const oldPaths=(old?.photos||[]).map(p=>p.path).filter(Boolean),uploaded=[];
