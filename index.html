@@ -313,6 +313,7 @@ header{background:linear-gradient(112deg,#07336d 0%,#0759ad 58%,#0878df 100%);pa
     <button type="button" class="btn" onclick="setMapType('sat')">Satellite</button>
     <button type="button" class="btn" onclick="setMapType('street')">Plan des rues</button>
     <button type="button" class="btn" onclick="openGoogleSearch()">Google Maps</button>
+    <button type="button" class="btn primary" id="mapRecordsButton" onclick="openRecordsFromMap()">Liste des compteurs</button>
    </div>
    <div class="field"><input class="search" id="mapSearch" placeholder="Rechercher un lieu dans Google Maps..." onkeydown="if(event.key==='Enter')openGoogleSearch()"></div>
    <div class="map-history"><button id="navBack" type="button" onclick="navigateBack()" aria-label="Retour">‹</button><button id="navForward" type="button" onclick="navigateForward()" aria-label="Avancer">›</button></div>
@@ -848,6 +849,11 @@ async function deleteRecord(id){
 
 /* LISTE ET RECHERCHE */
 function toggleAllRecords(){showAllRecords=!showAllRecords;if(showAllRecords){$('searchRecords').value='';filterType='all'}renderRecords()}
+function openRecordsFromMap(){
+ showAllRecords=true;filterType='all';$('searchRecords').value='';
+ renderRecords();
+ $('recordsPanel').scrollIntoView({behavior:'smooth',block:'start'});
+}
 function setFilter(t){filterType=t;showAllRecords=true;renderRecords()}
 function renderStats(){
  $('total').textContent=records.length;$('waterTotal').textContent=records.filter(r=>r.type==='water').length;$('electricTotal').textContent=records.filter(r=>r.type==='electric').length;
