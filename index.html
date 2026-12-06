@@ -193,11 +193,12 @@ header{background:linear-gradient(112deg,#07336d 0%,#0759ad 58%,#0878df 100%);pa
 }
 
 /* Ajustements demandes : controles compacts et panneau de liste retractable */
-.records-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.records-close{display:none;border:0;background:#eaf1f8;color:#17436e;border-radius:10px;width:36px;height:36px;font-size:19px;flex:0 0 36px}
+.records-heading,.form-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.records-close,.form-close{display:none;border:0;background:#eaf1f8;color:#17436e;border-radius:10px;width:34px;height:34px;font-size:18px;flex:0 0 34px;align-items:center;justify-content:center}
+.form-heading span{min-width:0}
 @media(max-width:850px){
- #recordsPanel.mobile-open{left:auto;right:0;top:58px;bottom:0;width:min(90vw,420px);max-height:none;height:auto;overflow-y:auto;border-radius:18px 0 0 18px;padding:18px 14px calc(24px + env(safe-area-inset-bottom));}
- #recordsPanel.mobile-open .records-close{display:inline-flex;align-items:center;justify-content:center}
+ #recordsPanel.mobile-open,#formPanel.mobile-open{left:auto;right:0;top:58px;bottom:0;width:min(90vw,420px);max-width:420px;max-height:none;height:auto;overflow-y:auto;border-radius:18px 0 0 18px;padding:18px 14px calc(24px + env(safe-area-inset-bottom));}
+ #recordsPanel.mobile-open .records-close,#formPanel.mobile-open .form-close{display:inline-flex}
  #recordsPanel:before{display:none}
  #appDrawer{width:min(70vw,260px);padding:12px}
  .drawer-section{margin-top:15px}
@@ -257,7 +258,7 @@ header{background:linear-gradient(112deg,#07336d 0%,#0759ad 58%,#0878df 100%);pa
  <div class="layout">
   <aside>
    <section class="panel" id="formPanel">
-    <h3 id="formTitle">Ajouter un compteur</h3>
+    <h3 class="form-heading"><span id="formTitle">Ajouter un compteur</span><button type="button" class="form-close" onclick="closeFormPanel()" aria-label="Retour à la carte">✕</button></h3>
     <div class="field">
      <label>Type de compteur</label>
      <div class="type-choice">
@@ -856,6 +857,7 @@ async function deleteRecord(id){
 /* LISTE ET RECHERCHE */
 function toggleAllRecords(){showAllRecords=!showAllRecords;if(showAllRecords){$('searchRecords').value='';filterType='all'}renderRecords()}
 function closeRecordsPanel(){ $('recordsPanel').classList.remove('mobile-open'); }
+function closeFormPanel(){ $('formPanel').classList.remove('mobile-open');selectionMode=false;if(map)map.getContainer().style.cursor=''; }
 function openRecordsFromMap(){
  closeDrawer();
  showAllRecords=true;filterType='all';$('searchRecords').value='';
